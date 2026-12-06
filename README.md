@@ -79,6 +79,7 @@ speaker LoRAs, and must not be mixed with those by filename or rank alone.
 | Exact **current Luna system prompt**, not the older Gemma prompt | [Full prompt](docs/LUNA_SYSTEM_PROMPT.md) · [source](playground/runtime/actor_prompt.py) · [request/validation code](playground/runtime/director.py) |
 | How to write an emotional performance while retaining the speaker | [Prompting and settings](docs/PLAYGROUND_PROMPTING.md) |
 | HTTP requests, streaming events and parallel Best-of-N | [Current API](docs/PLAYGROUND_API.md) |
+| How Robby chooses the next spoken block using ASR, speaker similarity and VoiceCLAP | [Chorus Search guide for Small 1.1 Alpha and Large 1.7](docs/CHORUS_SEARCH.md) |
 | Studies, listening reports, code, conclusions and limitations | [Experiment map](docs/PLAYGROUND_EXPERIMENTS.md) |
 | Actual current integration source and environment | [Playground snapshot](playground/README.md) · [environment](playground/environment-2026-10-16.json) · [source hashes](playground/source-manifest.json) |
 | Older SFT3 agent, tools and compatible LoRAs | [Historical stack below](#historical-sft3-agent-september-2026) · [legacy model guide](docs/MODELS_AND_ADAPTERS.md) |
