@@ -1,0 +1,44 @@
+{
+  "base_revision": "80973b899d203ecce852298e71ed7a3ecf11ac8d",
+  "pairs_unique": 5668,
+  "epochs": 1.0,
+  "rank": 32,
+  "peak_lr": 1e-05,
+  "beta_audio": 2.0,
+  "beta_stop": 0.16,
+  "nll_weight": 0.25,
+  "accumulate": 8,
+  "total_steps": 709,
+  "axes_counts": {
+    "speaker_easy": 1417,
+    "speaker_hard": 1417,
+    "anti_cutoff_real": 1,
+    "anti_cutoff_cf": 1416,
+    "anti_babble_real": 27,
+    "anti_babble_cf": 1390
+  },
+  "final_checkpoint": "/mnt/block-storage/humaneness/gp-dpo-pilot/adapter_gp_dpo/gp-dpo-epoch-1.safetensors",
+  "train_min": 32.93,
+  "metrics": {
+    "speaker_easy": {
+      "n": 1417,
+      "acc": 0.6069,
+      "margin": 0.0086
+    },
+    "speaker_hard": {
+      "n": 1417,
+      "acc": 0.5695,
+      "margin": 0.0044
+    },
+    "anti_cutoff": {
+      "n": 1417,
+      "acc": 0.9732,
+      "margin": 1.8904
+    },
+    "anti_babble": {
+      "n": 1417,
+      "acc": 0.9852,
+      "margin": 15.7657
+    }
+  }
+}

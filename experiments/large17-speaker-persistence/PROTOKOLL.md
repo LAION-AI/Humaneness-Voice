@@ -305,3 +305,15 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   - `engine.fast.graph_limit` von `10` auf `32` und `HVS_SEMANTIC_BANKS` von `6` auf `12` erhöht (eliminierte Bank-/Graph-Churn im Normalbetrieb; >10 GB VRAM Reserve frei).
   - `safe_prepare` & `safe_decode` in `speech.py` synchronisieren via `torch.cuda.synchronize()` vor jeder Graph-Erstellung, -Aufzeichnung und -Eviction (`gc.collect()`), sodass keine Live-Graph-Pools asynchron freigegeben werden.
   - `_is_fatal_cuda_error()` in `app.py` erkennt Sticky-CUDA-Fehler (auch in `ExceptionGroup`) und beendet den Prozess gezielt mit Exit-Code `75`, damit systemd (`Restart=on-failure`) `robby-web` innerhalb von ~20 s automatisch sauber neu startet.
+
+### 7. Pilot A (2026-12-07): General-Purpose 50/50 Speech-DPO LoRA (`gp-dpo-epoch-1`) & Skalierungsplan
+- **Dataset (hochgeladen nach Hugging Face: [`TTS-AGI/humaneness-large17-gp-dpo-pilot-1k`](https://huggingface.co/datasets/TTS-AGI/humaneness-large17-gp-dpo-pilot-1k)):**
+  - 1.000 balancierte High-DNSMOS-Stimmen (`mean DNSMOS 3.561`, `-17 LUFS / -1 dBTP`, 5,32–14,50 s) aus `laion/6k-diverse-reference-voices` × 2 Batches à 8 parallele Kandidaten = **16.000 Takes** (`1 h 41 m`, 0 CUDA-Fehler) → **5.902 rohe DPO-Paare** (21 MB als int16-Codec-Tokens).
+  - Balanciertes 50/50-Training (`5.668` Paare, 1 Epoche, Rank 32 auf reinem Base Large 1.7, `32,9 Min.`): `1.417` Speaker-Easy + `1.417` Speaker-Hard (Channel-0-Stop-Head maskiert) + `1.417` Anti-Cutoff + `1.417` Anti-Babble + `0.25` NLL-Anker.
+- **Ergebnis auf 4 komplett ungesehenen Sprechern (`eval_summary.json`):**
+  - `M4` Chorus N=4 + Prefix (CFG 1.0): `ref_cos 0.4313 → 0.4432`, `adj_min 0.6127 → 0.6403`, `cross_turn 0.7865 → 0.8026`, `WER 0.0018 → 0.0000`, `20/20` komplett, `0` Extra-Wörter.
+  - `M2` Direct Prefix+Codec (ohne Chorus): `cross_turn 0.6859 → 0.7878` (**+0.102**), `WER 0.0500 → 0.0000`, `20/20` komplett.
+  - `STRESS` (20 harte expressive Prompts ohne Chorus): **0/20 Cutoffs, 0/20 Babble, 0 Extra-Wörter**.
+- **Live-Deployment & Skalierungsplan:**
+  - `gp-dpo-epoch-1.safetensors` live auf `robby-web` + `thorsten-reference-8s.wav` (`check_joins.py same_sentence median 0.659`, `check_delivery.py 4/4 OK`, Voice Conversion aus).
+  - Vollständiger Skalierungsplan für 6k–15k Stimmen (Dual-Encoder ECAPA+WeSpeaker, Stress-Batch für echte On-Policy-Cutoffs/Babbles, entkoppelte Speaker-/Stop-Loss-Gewichtung `beta_audio=3.5 / w_speaker=1.5`, Multi-Length-Referenz-Augmentierung): siehe `GP_DPO_SCALING_PLAN.md`.

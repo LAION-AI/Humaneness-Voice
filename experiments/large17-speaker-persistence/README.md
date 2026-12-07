@@ -20,3 +20,4 @@ This directory preserves the full reproducible experiment protocols, scripts, ra
 | [`measurements/live_after_v4.json`](measurements/live_after_v4.json) | 8-scenario end-to-end live WebSocket benchmark (`v3-prefix-epoch-2` + `thorsten-reference-8s.wav`, no VC) |
 | [`measurements/live_joins_v4.json`](measurements/live_joins_v4.json) | `check_joins.py` boundary cosine measurements (`same_sentence`, `sentence_join`, `cross_turn`) |
 | [`reference_code/`](reference_code/) | Production snapshots of `chorus_large17.py`, `voice_context.py`, `codec_continuity.py`, `tts_completion.py`, and `performance_large17.py` |
+| [`gp_dpo_pilot/`](gp_dpo_pilot/) | Pilot A 1k-voice General-Purpose 50/50 DPO mining/training/eval scripts & raw JSONs (full dataset hosted at [`TTS-AGI/humaneness-large17-gp-dpo-pilot-1k`](https://huggingface.co/datasets/TTS-AGI/humaneness-large17-gp-dpo-pilot-1k); scaling plan in [`docs/GP_DPO_SCALING_PLAN.md`](../../docs/GP_DPO_SCALING_PLAN.md)) |

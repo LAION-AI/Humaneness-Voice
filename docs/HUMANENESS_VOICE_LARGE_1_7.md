@@ -11,6 +11,7 @@ The model repository is the source of truth for its weights, inference entry poi
 | Release-specific performance guidance | [INFERENCE_OPTIMIZATIONS.md](https://huggingface.co/laion/Humaneness-Voice-Large-1.7/blob/main/INFERENCE_OPTIMIZATIONS.md) |
 | **Speaker persistence (Base Model + Chorus Search + LoRA)** | [SPEAKER_PERSISTENCE_LARGE17.md](SPEAKER_PERSISTENCE_LARGE17.md) · [CHORUS_SEARCH.md](CHORUS_SEARCH.md) |
 | **Thorsten German LoRA (`v3-prefix-epoch-2`) & usage guide** | [adapters/thorsten-large17-v3-prefix/](../adapters/thorsten-large17-v3-prefix/README.md) |
+| **General-Purpose 50/50 DPO LoRA (Pilot A) & Scaling Plan** | [adapters/gp-dpo-pilot-1k/](../adapters/gp-dpo-pilot-1k/README.md) · [GP_DPO_SCALING_PLAN.md](GP_DPO_SCALING_PLAN.md) · [HF Dataset](https://huggingface.co/datasets/TTS-AGI/humaneness-large17-gp-dpo-pilot-1k) |
 | **Reproducible experiment protocols & raw JSON logs** | [experiments/large17-speaker-persistence/](../experiments/large17-speaker-persistence/README.md) |
 
 ## Which checkpoint is this?
