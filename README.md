@@ -9,6 +9,9 @@ For standalone expressive speech generation, use **[Humaneness Voice Large 1.7](
 | Model weights, inference and training code | [Large 1.7 model repository](https://huggingface.co/laion/Humaneness-Voice-Large-1.7) |
 | `GENERAL` / `SCRIPT`, inline directions, durations and examples | [Model prompting guide](https://huggingface.co/laion/Humaneness-Voice-Large-1.7/blob/main/PROMPTING.md) |
 | Choosing the runtime, batching, streaming and compatibility | [Large 1.7 integration guide](docs/HUMANENESS_VOICE_LARGE_1_7.md) |
+| **Speaker persistence without voice conversion (Base Model 4-speaker study, reference length, Chorus Search & LoRA)** | [Speaker persistence guide](docs/SPEAKER_PERSISTENCE_LARGE17.md) · [Chorus Search (Small & Large 1.7)](docs/CHORUS_SEARCH.md) |
+| **Thorsten German native LoRA (`v3-prefix-epoch-2`) + 8.86 s CC0 reference + usage guide** | [Thorsten Large 1.7 LoRA](adapters/thorsten-large17-v3-prefix/README.md) |
+| **Experiment protocols, reproduction scripts & JSON measurements** | [Large 1.7 persistence archive](experiments/large17-speaker-persistence/README.md) |
 | Robby model switch, measured RTX 3090 streaming/batching and reproducible checks | [Large 1.7 speed study](docs/LARGE17_RTX3090.md) |
 | Small/Large throughput, hardware and measured optimization recipes | [Performance comparison](docs/TTS_PERFORMANCE.md) · [Hugging Face optimization notes](https://huggingface.co/laion/Humaneness-Voice-Large-1.7/blob/main/INFERENCE_OPTIMIZATIONS.md) |
 

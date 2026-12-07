@@ -1,0 +1,238 @@
+{
+  "summary": {
+    "same_sentence": {
+      "count": 8,
+      "median_cosine": 0.61332967877388,
+      "lowest_cosine": 0.44777876138687134
+    },
+    "sentence_join": {
+      "count": 6,
+      "median_cosine": 0.5376091599464417,
+      "lowest_cosine": 0.42308712005615234
+    },
+    "cross_turn": {
+      "count": 1,
+      "median_cosine": 0.3946727514266968,
+      "lowest_cosine": 0.3946727514266968
+    }
+  },
+  "pairs": [
+    {
+      "kind": "same_sentence",
+      "prev": "neben dem fenster steht ein kleiner blauer tisch",
+      "next": "neben dem fenster steht ein kleiner blauer tisch",
+      "cos": 0.6355645656585693,
+      "level_delta_db": 0.09271621704101562
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "auf dem tisch liegt ein korb mit äpfeln",
+      "next": "auf dem tisch liegt ein korb mit äpfeln",
+      "cos": 0.7418608665466309,
+      "level_delta_db": 1.3662586212158203
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "die äpfel habe ich heute auf dem markt gekauft",
+      "next": "die äpfel habe ich heute auf dem markt gekauft",
+      "cos": 0.5716737508773804,
+      "level_delta_db": -6.071346282958984
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "morgen bringe ich den korb wieder zurück",
+      "next": "morgen bringe ich den korb wieder zurück",
+      "cos": 0.5972445011138916,
+      "level_delta_db": -1.9318771362304688
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "neben dem fenster steht ein kleiner blauer tisch",
+      "next": "auf dem tisch liegt ein korb mit äpfeln",
+      "cos": 0.6350023746490479,
+      "level_delta_db": -2.043916702270508
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "auf dem tisch liegt ein korb mit äpfeln",
+      "next": "die äpfel habe ich heute auf dem markt gekauft",
+      "cos": 0.5255641937255859,
+      "level_delta_db": 3.673725128173828
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "die äpfel habe ich heute auf dem markt gekauft",
+      "next": "morgen bringe ich den korb wieder zurück",
+      "cos": 0.5496541261672974,
+      "level_delta_db": 1.5060291290283203
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "neben dem regal steht ein kleiner grüner stuhl",
+      "next": "neben dem regal steht ein kleiner grüner stuhl",
+      "cos": 0.6294148564338684,
+      "level_delta_db": -1.4559040069580078
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "auf dem stuhl liegt ein tuch aus wolle",
+      "next": "auf dem stuhl liegt ein tuch aus wolle",
+      "cos": 0.44777876138687134,
+      "level_delta_db": -1.1279315948486328
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "das tuch habe ich gestern im laden gekauft",
+      "next": "das tuch habe ich gestern im laden gekauft",
+      "cos": 0.7130328416824341,
+      "level_delta_db": -2.2777481079101562
+    },
+    {
+      "kind": "same_sentence",
+      "prev": "morgen bringe ich das tuch wieder zurück",
+      "next": "morgen bringe ich das tuch wieder zurück",
+      "cos": 0.587786853313446,
+      "level_delta_db": -2.786447525024414
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "neben dem regal steht ein kleiner grüner stuhl",
+      "next": "auf dem stuhl liegt ein tuch aus wolle",
+      "cos": 0.42308712005615234,
+      "level_delta_db": -1.6425838470458984
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "auf dem stuhl liegt ein tuch aus wolle",
+      "next": "das tuch habe ich gestern im laden gekauft",
+      "cos": 0.6618669629096985,
+      "level_delta_db": 2.512798309326172
+    },
+    {
+      "kind": "sentence_join",
+      "prev": "das tuch habe ich gestern im laden gekauft",
+      "next": "morgen bringe ich das tuch wieder zurück",
+      "cos": 0.4757445454597473,
+      "level_delta_db": 0.018201828002929688
+    },
+    {
+      "kind": "cross_turn",
+      "prev": "morgen bringe ich den korb wieder zurück",
+      "next": "neben dem regal steht ein kleiner grüner stuhl",
+      "cos": 0.3946727514266968,
+      "level_delta_db": 6.856651306152344
+    }
+  ],
+  "turns": [
+    {
+      "text": "Neben dem Fenster steht ein kleiner blauer Tisch. Auf dem Tisch liegt ein Korb mit Äpfeln. Die Äpfel habe ich heute auf dem Markt gekauft. Morgen bringe ich den Korb wieder zurück.",
+      "spans": [
+        [
+          0.16,
+          4.16,
+          "neben dem fenster steht ein kleiner blauer tisch"
+        ],
+        [
+          4.16,
+          7.6000000000000005,
+          "auf dem tisch liegt ein korb mit äpfeln"
+        ],
+        [
+          7.6000000000000005,
+          10.64,
+          "die äpfel habe ich heute auf dem markt gekauft"
+        ],
+        [
+          10.64,
+          13.280000000000001,
+          "morgen bringe ich den korb wieder zurück"
+        ]
+      ],
+      "wer": 0.0,
+      "directions": [],
+      "done": {
+        "type": "done",
+        "turn": 1,
+        "timing": {
+          "first_token_ms": 280,
+          "first_phrase_ms": 350,
+          "first_pcm_ms": 673
+        },
+        "audio_bytes": 1276800,
+        "voice_conversion": false,
+        "llm_finish_reason": "stop",
+        "tts_previous_style": null,
+        "tts_first_style": "neutral",
+        "tts_last_style": "neutral",
+        "tts_verified_takes": 0,
+        "tts_unverified_takes": 0,
+        "tts_repair_attempts": 0,
+        "tts_verification_ms": 0,
+        "tts_context_frames": 137,
+        "tts_prefix_frames": 137,
+        "tts_codec_primed_takes": 2,
+        "tts_chorus_join_takes": 2,
+        "tts_turn_anchor_frames": 0,
+        "tts_prefix_takes": 2,
+        "tts_continued_takes": 2,
+        "chorus_blocks": 19,
+        "chorus_fallbacks": 0
+      }
+    },
+    {
+      "text": "Neben dem Regal steht ein kleiner grüner Stuhl. Auf dem Stuhl liegt ein Tuch aus Wolle. Das Tuch habe ich gestern im Laden gekauft. Morgen bringe ich das Tuch wieder zurück.",
+      "spans": [
+        [
+          0.0,
+          4.08,
+          "neben dem regal steht ein kleiner grüner stuhl"
+        ],
+        [
+          4.08,
+          7.68,
+          "auf dem stuhl liegt ein tuch aus wolle"
+        ],
+        [
+          7.68,
+          10.4,
+          "das tuch habe ich gestern im laden gekauft"
+        ],
+        [
+          10.4,
+          13.280000000000001,
+          "morgen bringe ich das tuch wieder zurück"
+        ]
+      ],
+      "wer": 0.0,
+      "directions": [],
+      "done": {
+        "type": "done",
+        "turn": 2,
+        "timing": {
+          "first_token_ms": 466,
+          "first_phrase_ms": 562,
+          "first_pcm_ms": 945
+        },
+        "audio_bytes": 1284480,
+        "voice_conversion": false,
+        "llm_finish_reason": "stop",
+        "tts_previous_style": "neutral",
+        "tts_first_style": "neutral",
+        "tts_last_style": "neutral",
+        "tts_verified_takes": 0,
+        "tts_unverified_takes": 0,
+        "tts_repair_attempts": 0,
+        "tts_verification_ms": 0,
+        "tts_context_frames": 130,
+        "tts_prefix_frames": 130,
+        "tts_codec_primed_takes": 2,
+        "tts_chorus_join_takes": 3,
+        "tts_turn_anchor_frames": 0,
+        "tts_prefix_takes": 2,
+        "tts_continued_takes": 2,
+        "chorus_blocks": 19,
+        "chorus_fallbacks": 0
+      }
+    }
+  ]
+}

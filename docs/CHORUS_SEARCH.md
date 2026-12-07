@@ -105,7 +105,47 @@ Selection and playback use different boundaries. The selected branch may already
 
 There are two useful starting points. **For an existing Large block-search baseline**, the Voice Acting Playground exposes `model: "large17"`, `generation: "search_winner"`, `search_n: 4`, `search_chunk_frames: 10`, `streaming: true`, `live_only: false`, and `speaker: {"method":"ecapa","weight":0.6}`. Select the Large checkpoint through the model selector first, set a reference, disable voice conversion for the comparison, and consume the Playground's `search_chunk` events. This path uses the Studio scorer and its own playback cutoff. The Studio can also keep two surviving hypotheses via `search_beam`, in which case only their common acoustic-token prefix is safe to play before the final choice. [Playground API](PLAYGROUND_API.md) · [Large engine](../playground/runtime/large17_engine.py) · [Large 1.7 checkpoint](https://huggingface.co/laion/Humaneness-Voice-Large-1.7)
 
-**For Robby's exact ordered release policy on Large**, the pinned Robby endpoint currently restricts `search_quality` to Small RL. Large 1.7 shares the MOSS local-transformer and streaming codec interfaces. Use its own configuration, processor, merged BF16 weights and a 63–187-frame voice reference (5.04–14.96 seconds). Connect the Large engine to the same chunk generator, quality scorer and ordered committer. Start with one row and verify PCM continuity before increasing N and warming the larger cache shapes. Validate parent indexing under guidance, early EOS in one child, and an unfinished final word at the generation limit before exposing the new combination in the request validator. The Small measurements below do not establish Large performance. [Large integration and precision](HUMANENESS_VOICE_LARGE_1_7.md) · [Robby endpoint validation][handler]
+**For production Large 1.7 ordered Chorus Search & speaker persistence (December 2026 update)**, the full Large 1.7 `speaker_wer` Chorus implementation has been validated on both **unmodified Base Large 1.7 (zero LoRA)** across four speakers and live streaming Robby deployments (no voice conversion). Reference implementation: [`experiments/large17-speaker-persistence/reference_code/chorus_large17.py`](../experiments/large17-speaker-persistence/reference_code/chorus_large17.py) · [Full Speaker Persistence Guide](SPEAKER_PERSISTENCE_LARGE17.md).
+
+### Continuity-aware `speaker_wer` reward for Large 1.7
+
+To prevent subtle take-to-take timbre, pitch, or loudness jumps across multi-sentence turns without post-hoc voice conversion, Large 1.7 Chorus Search extends the basic ECAPA reference score with three short-term anchors and four acoustic continuity penalties:
+
+```python
+# Multi-anchor speaker score (ECAPA 192-d cosine against 16 kHz candidate audio):
+#   same-style continuation:  0.25 * ref + 0.40 * prev_take + 0.20 * turn_first + 0.15 * session_anchor
+#   cross-style transition:   0.45 * ref + 0.15 * prev_take + 0.20 * turn_first + 0.20 * session_anchor
+# Same-style acoustic penalties (subtracted from voice_score, floored at 0):
+#   - RMS jump > 1.5 dB:               up to -0.24
+#   - Spectral centroid jump > 110 Hz: up to -0.20
+#   - Calm F0 pitch jump > 1.8 st:     up to -0.18  (neutral/warm)
+#   - Intra-take timbre drift (<0.72): up to -0.20  (first 2 s vs last 2 s on takes >= 4 s)
+reward = (1 - clip(prefix_wer, 0, 1)) * max(0.0, voice_score - penalty)
+```
+
+Key Large 1.7 production additions verified in live benchmarks:
+
+1. **Ranking order (`selection_key`):** Deprioritize incomplete terminal branches first, then high-WER branches (`prefix_wer > 0.18`, relaxed to `0.28` for expressive `shout`/`angry`/`whisper`/`sad` takes where ASR noise is naturally higher), then stalled rows (`ordered_words == 0` at `>= 2.2 s`), and rank live valid candidates **primarily by `-reward`** rather than raw word speed (which previously favored rushed, brighter off-timbre candidates).
+2. **Stop-head stabilization (`STOP_TEMPERATURE = 0.25`):** Sample the binary stop-or-continue token at `text_temperature = 0.25` inside Chorus while keeping calm audio sampling at `0.66` (`0.72` for expressive styles). This eliminates random mid-sentence premature EOS.
+3. **Compound-aware & phonetic fuzzy ASR alignment:** Merge split German compounds (`merge_german_compounds`) and rescue single-slot phonetic ASR quirks (`"Waldpfad" → "Waldpad"`, `"weckst" → "wächst"`) via `_rescue_fuzzy_matches`, while **strictly rejecting clipped word prefixes** (`"Roll"` never matches `"Roller"`).
+4. **Energy-valley tail trimming (`_valley_tail_cap`):** On verified EOS, preserve natural final-consonant decay (`+0.10..0.55 s`) while scanning 20 ms RMS frames for a ≥ 60 ms silence valley (`rms < 0.018`) followed by a new vocal spike (`rms > 0.055`), trimming post-EOS extra babble cleanly with a 25 ms fade-out.
+5. **Verified `AssistantPrefix` + `codec_prefix` (never dual-reference splicing):** Combine Chorus with `AssistantPrefix` (`CONTINUATION_FRAMES = 185`, `TOTAL_ASSISTANT_MAX_FRAMES = 275`) and 25-frame `codec_prefix` priming. Never concatenate `recent_voice` onto an existing conditioning reference (`C12` dual-reference chimera failure), and never chain unverified `AssistantPrefix` without Chorus on an unadapted base model.
+6. **Blackwell CUDA graph synchronization:** Keep `engine.fast.graph_limit >= 32` and `HVS_SEMANTIC_BANKS >= 12`, and call `torch.cuda.synchronize()` before creating/evicting `SemanticBank` CUDA graphs or capturing a new decode graph to prevent async `CUDA_ERROR_ILLEGAL_ADDRESS`.
+
+### Measured Large 1.7 Chorus Search Results (RTX PRO 6000 Blackwell, BF16)
+
+**Base Humaneness Voice Large 1.7 (ZERO LoRA, 4-speaker mean on `9s_norm` references — DE male, DE female, EN male, EN female; Turn 1 5 sentences + Turn 2 4 sentences):**
+
+| Mode | `ref_cos_mean` | `ref_cos_min` | `adj_mean` | `adj_min` | `cross_turn` | `WER` | `Tails OK` | `Fallbacks` | `RTF` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Naive Direct (`CFG 2.0, T=0.80`) | 0.3856 | 0.2968 | 0.6186 | 0.5322 | 0.7529 | 0.0235 | 19/20 | 0 | 0.212 |
+| Calm Prompt Direct (`CFG 1.0, T=0.66`, no prefix) | 0.4173 | 0.3498 | 0.6623 | 0.6201 | **0.7972** | **0.0000** | **20/20** | 0 | **0.193** |
+| **Chorus Search N=4 + Prefix + Codec (`CFG 1.0, T=0.66`)** | 0.4313 | 0.3354 | 0.6997 | 0.6127 | 0.7865 | 0.0018 | **20/20** | **0** | 0.819 |
+| **Chorus Search N=4 + Prefix + Codec (`CFG 1.5, T=0.66`)** | **0.4491** | **0.3539** | **0.7364** | **0.6847** | 0.7665 | 0.0036 | **20/20** | **0** | 0.874 |
+
+**Live Robby WebSocket 8-scenario suite (`Large 1.7 + Thorsten v3-prefix LoRA + 8.86 s normalized reference`, Chorus `N=4`, no voice conversion, [`live_after_v4.json`](../experiments/large17-speaker-persistence/measurements/live_after_v4.json)):**
+- **`8/8` complete endings**, **`0` unverified takes**, **`mean_wer = 0.0113`** (`5/8` scenarios at `0.000` WER), **non-shout `AdjMin mean = 0.748` / worst-case `0.661`**, `04_fixed_5s_neutral` **`AdjMed 0.903 / AllMin 0.519 / WER 0.000 / 0 fallbacks`**, `check_joins.py sentence_join median 0.538` (`0` fallbacks).
+- Full experiment protocols & scripts: [Large 1.7 Speaker Persistence Guide](SPEAKER_PERSISTENCE_LARGE17.md) · [`experiments/large17-speaker-persistence/`](../experiments/large17-speaker-persistence/README.md).
 
 ## What we measured
 
