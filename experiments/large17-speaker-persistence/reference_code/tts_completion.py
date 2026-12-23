@@ -156,15 +156,14 @@ def check_ending(text, timestamps, samples, sent=0):
         suffix = written_suffixes(text).get(matched)
         if suffix:
             return False, suffix, words[matched-1][1] if matched else 0.
-    # Alignment-tolerant prefix recovery for longer/expressive takes where ASR had
+    # Alignment-tolerant prefix recovery for takes where ASR had
     # one earlier spelling hiccup AND the take genuinely stopped before the end.
-    if matches and len(target) >= 6:
+    if matches and len(target) >= 3:
         last_t, last_h = matches[-1]
         if (last_t < len(target) - 1
                 and last_h == len(heard) - 1
-                and len(matches) >= max(4, math.ceil((last_t + 1) * .78))
-                and len(matches) >= 2
-                and matches[-2][0] == last_t - 1):
+                and len(matches) >= max(2, math.ceil((last_t + 1) * .75))
+                and (len(matches) == 1 or matches[-2][0] == last_t - 1)):
             suffix = written_suffixes(text).get(last_t + 1)
             if suffix:
                 return False, suffix, words[last_h][1]

@@ -12,7 +12,7 @@ LARGE_REFERENCE_MIN_FRAMES = 63
 LARGE_REFERENCE_MAX_FRAMES = 187
 CONTINUATION_TAKES = 4
 CONTINUATION_FRAMES = 185
-TOTAL_ASSISTANT_MAX_FRAMES = 275
+TOTAL_ASSISTANT_MAX_FRAMES = 310
 SCRIPT_HEADER = "\nSCRIPT:\n"
 DURATION_TAG = re.compile(r"\[(\d+(?:\.\d+)?)\s+seconds duration\]")
 
@@ -21,7 +21,7 @@ ANCHOR_FRAMES = 25
 ANCHOR_SAMPLES = 76800
 
 
-def replace_script_durations(script_block, actual_seconds):
+def replace_script_durations(script_block, actual_seconds, *, max_drift=None):
     """Scale duration tags in a completed SCRIPT block to match actual rendered audio duration."""
     if not script_block or actual_seconds <= 0.1:
         return script_block
@@ -33,6 +33,8 @@ def replace_script_durations(script_block, actual_seconds):
     if total_planned <= 0.1:
         return script_block
     scale = actual_seconds / total_planned
+    if max_drift is not None:
+        scale = min(1.0 + max_drift, max(1.0 - max_drift, scale))
     parts, cursor = [], 0
     for match, duration in zip(matches, planned):
         parts.append(script_block[cursor:match.start()])
@@ -76,17 +78,19 @@ class AssistantPrefix:
 class VoiceContext:
     """Keep full matching script/code pairs, turn voice anchors, and a short fallback voice reference."""
 
-    def __init__(self, previous=None, *, session_anchor=None):
+    def __init__(self, previous=None, *, session_anchor=None, session_cps=None):
         self.previous = previous
         self.session_anchor = session_anchor
         self.anchor = None
         self.first_anchor = None
         self.turn_rms_db = None
+        self.turn_cps = session_cps
         self.codec_primed_takes = 0
         self.chorus_join_takes = 0
         self.cross_turn_anchor_frames = 0
         self.tail = None
         self.style = None
+        self.pace = "normal"
         self.history = deque(maxlen=CONTINUATION_TAKES)
         self.max_used_frames = 0
         self.max_prefix_takes = 0
@@ -150,22 +154,26 @@ class VoiceContext:
         self.max_used_frames = max(self.max_used_frames, len(prefix.codes))
         self.continued_takes += 1
 
-    def remember(self, style, codes, spec, *, script_verified=True):
+    def remember(self, style, codes, spec, *, script_verified=True, pace="normal"):
         if not len(codes):
             self.history.clear()
             return
-        if self.tail is not None and style == self.style and len(codes) < VOICE_CONTEXT_FRAMES:
+        if self.tail is not None and style == self.style and pace == self.pace and len(codes) < VOICE_CONTEXT_FRAMES:
             previous = VOICE_CONTEXT_FRAMES - len(codes)
             self.tail = torch.cat((self.tail[-previous:], codes))
         else:
             self.tail = codes[-VOICE_CONTEXT_FRAMES:].clone()
+        if pace != self.pace:
+            self.history.clear()
+            self.turn_cps = None
         self.style = style
+        self.pace = pace
         if not script_verified or len(codes) > CONTINUATION_FRAMES:
             self.history.clear()
             return
         actual_seconds = len(codes) * 0.08
-        raw_script = replace_script_durations(spec["prompt"].partition(SCRIPT_HEADER)[2], actual_seconds)
-        raw_neutral = replace_script_durations(spec["unconditional"].partition(SCRIPT_HEADER)[2], actual_seconds)
+        raw_script = replace_script_durations(spec["prompt"].partition(SCRIPT_HEADER)[2], actual_seconds, max_drift=0.12)
+        raw_neutral = replace_script_durations(spec["unconditional"].partition(SCRIPT_HEADER)[2], actual_seconds, max_drift=0.12)
         self.history.append(CompletedTake(
             spec["text"], raw_script, raw_neutral, codes.clone(),
         ))

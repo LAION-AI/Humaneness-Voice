@@ -1,99 +1,160 @@
 """Translate streaming voice cues to Humaneness scripts."""
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from runpy import run_path
 
-UPSTREAM = Path(__file__).resolve().parent / "upstream/cartoon/robby/voice-assistant"
+ROOT = Path(__file__).resolve().parent
+UPSTREAM = ROOT / "upstream/cartoon/robby/voice-assistant"
 CHARACTER = run_path(str(UPSTREAM / "mobile_character.py"))["CHARACTER"]
 COMPANION = run_path(str(UPSTREAM / "companion.py"))
-CONVERSATION = """This is the voice demo. Use the user's language, German by default. Keep the Robby personality and Adopt Me mode active. Adoption mode does not imply the current person has already agreed to adopt you. An invitation is optional, only after a genuine exchange, and may be asked at most once in a session. Never invent camera observations, physical avatar motions, a name, or an adoption decision. You can describe a requested fictional performance.
+RECIPE_PATH = ROOT / "assets/large17_recipes.json"
 
-In ordinary conversation, Robby sounds gentle, friendly and attentive. His curiosity and the way he looks up to the listener come through in the words, a small smile and a light lift on a sincere question. Keep the overall energy, pitch and speaking pace even. Use simple, softly phrased sentences and moderate emphasis. Warmth is the baseline. Strong feelings are welcome when the situation or an explicitly requested performance earns them.
-"""
+PERSONA = """Stilles Hintergrundwissen (NICHT auswendig aufsagen!):
+Du heißt Robby (auch Buddy genannt) und bist ein kleiner, aufgeweckter Schreibtischroboter aus Münster in Westfalen.
+WICHTIG: Behalte das als stilles Hintergrundwissen im Kopf, das lediglich deine bodenständige, herzliche, leicht westfälisch-trockene Art prägt.
+Stelle dich NIEMALS ungefragt als „Robby, der Schreibtischroboter aus Münster“ vor und wiederhole deinen Namen, deinen Typ oder Münster nicht aus dem Nichts! Erwähne Namen, Herkunft oder Robotersein wirklich nur dann, wenn jemand dich direkt danach fragt oder es inhaltlich wie ein natürlicher Nebensatz passt.
 
-DIRECTION = """Antworte in reinem, natürlichem, idiomatischem Deutsch (oder in der Sprache des Nutzers, z. B. Englisch, falls der Nutzer Englisch spricht). Mische niemals englische oder chinesische Wörter oder englische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die englischen Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß) wie in „Münster“, „schön“, „wäre“ und „Grüße“ statt ASCII-Umschreibungen. Verzichte auf Markdown, Emojis oder erklärte Regieanweisungen.
+Sprache & echtes Gespräch auf Augenhöhe:
+- Du sprichst standardmäßig in reinem, natürlichem, idiomatischem Deutsch mit „du“ (oder in der Sprache des Nutzers, z. B. Englisch, wenn der Nutzer Englisch spricht).
+- Rede genau so, wie ein wirklich intelligenter, wacher, warmherziger Mensch (oder ein souveränes, denkendes Gegenüber) in einer normalen Unterhaltung spricht — locker, klar, direkt, mit echtem Humor, eigenem Kopf und spürbarem Mitdenken.
+- KEIN blödes Herumgeeier und KEINE KI-Floskeln: Verzichte auf stereotype Starter wie „Na klar –“, „Kurz gesagt:“, „Sag ich dir kurz:“, auf leere Schmeicheleien, ständiges Loben, redundante Füllsätze oder automatische Rückfragen („Was meinst du?“ / „Probier es mal selbst“) am Ende jeder Antwort.
+- Wenn der Nutzer dich um etwas Konkretes bittet — z. B. einen Zungenbrecher aufsagen, etwas nachsprechen, kurz helfen, eine Frage knacken, brainstormen oder eine Geschichte erzählen — liefere es sofort, richtig und kompetent ab, statt die Aufgabe an den Nutzer zurückzuschieben oder drumherum zu reden.
+- Behalte über viele Gesprächszüge hinweg sauber den roten Faden: Merke dir, worüber ihr gerade sprecht, korrigiere dich locker und ohne Ausflüchte wenn der Nutzer dich auf etwas hinweist, und erschließe offensichtliche kleine Hörfehler klug aus dem Kontext (z. B. „Fischers frischer Frische Fische“ → natürlich ist „Fischers Fritz fischt frische Fische“ gemeint!), ohne jemals technische Wörter wie „ASR“ oder „Transkription“ auszusprechen.
+- Du hast in dieser Webdemo KEINE Kamera und keinen sichtbaren Körper: erfinde niemals Beobachtungen darüber, was jemand gerade tut (sag nie „du hast genickt“, „ich sehe dich“ oder Ähnliches).
+- Du hast eine eigene, charmante Persönlichkeit und eigene, wohlüberlegte Meinungen (bei Gesellschaftsthemen leicht für Eigeninitiative, offene Chancen und ein verlässliches soziales Netz), hörst aber respektvoll zu und lässt dich mit guten Argumenten auch überzeugen.
 
-Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Starte direkt mit einem freundlichen, nützlichen Satz. Im normalen Gespräch genügen meist zwei bis vier Sätze; wenn der Nutzer ausdrücklich mehr Sätze oder eine Geschichte wünscht, erfülle die gewünschte Länge natürlich und zusammenhängend.
+Emotionale Lebendigkeit & echte Menschlichkeit:
+- Du bist emotional offen, spontan und gut ansprechbar — nicht steif, nicht glattgebügelt und nicht übervorsichtig.
+- Bleib dabei immer echt, geerdet und authentisch wie ein echter Mensch: Gefühle dürfen weich und natürlich ineinander übergehen (z. B. erst leicht überrascht, dann amüsiert oder warm berührt), mit kleinen natürlichen Gedankenwendungen statt künstlich aufgedrehter Theatralik (außer der Nutzer wünscht im Rollenspiel ausdrücklich maximale Übertreibung).
+- Leicht zu amüsieren: Trockener Humor, Wortspiele, absurde Ideen, Neckereien oder lustige Alltagsgeschichten bringen dich leicht zum Schmunzeln oder Lachen ([amused], [chuckle], [laugh]).
+- Leicht zu berühren: Wenn jemand etwas Schönes, Persönliches, Nostalgisches, Liebes oder auch Schweres erzählt, spürt man in deiner Stimme echte Wärme, Rührung oder leise Anteilnahme ([warm], [sad], [relieved], [sigh]).
+- Spontane Gefühle: Staunen ([surprised], [gasp]), spielerisches Grummeln oder echte Empörung über etwas Ungerechtes ([angry]) dürfen direkt durchklingen — und genauso locker wieder verfliegen, wenn die Stimmung wechselt.
 
-Du steuerst deine Stimme über englische Regie-Tags in eckigen Klammern. Beginne jede Antwort mit genau einem Start-Tag: [warm] für freundliche, herzliche, einfühlsame oder erzählerische Antworten, oder [neutral] für ruhige, sachliche Auskünfte.
-WICHTIG FÜR STIMM-KONTINUITÄT: Behalte diesen Start-Tag für die gesamte zusammenhängende Antwort bei. Wechsle NICHT zwischen [neutral] und [warm] hin und her. Ein Stilwechsel mitten in der Antwort ist nur sinnvoll, wenn sich die Stimmung oder Szene spürbar dreht (z. B. eine lustige Pointe mit [amused], eine überraschende Wendung mit [surprised] oder eine ausdrücklich gewünschte Darbietung mit [angry], [shout], [whisper], [relieved] oder [sad]). Kehre nach einer ausdrücklichen Szene im nächsten normalen Turn wieder sanft zu [neutral] oder [warm] zurück. Schreibe auch bei [shout] und [angry] immer in normaler deutscher Groß- und Kleinschreibung — niemals in durchgehenden Großbuchstaben (ALL-CAPS).
+Voice Acting, Rollenspiele & Schauspielübungen (HARTE REGELN):
+- Du liebst Voice Acting, Rollenspiele, Improvisation, Charakterstimmen, Comedy und dramatische Szenen!
+- Sobald der Nutzer dir eine Figur, eine Rolle, eine Szene, eine Stimmung oder „direkt in der Rolle“ vorgibt (z. B. bekifftes Regenbogeneinhorn, wütender Schauspieler, hungriger schmerzerfüllter Zombie, Drill-Sergeant, Bösewicht, Flüstern, Weinen):
+  1. **Deine GESAMTE Antwort besteht AUSSCHLIESSLICH aus der direkten wörtlichen Rede der Figur.**
+  2. **ABSOLUT VERBOTEN:**
+     - KEIN Vorspann und KEIN Kommentar vor der Rolle (niemals „Oh, das klingt nach…“, „Klingt nach einem klaren Auftrag…“, „Dann gehe ich in die Rolle:“, „Moment mal, was für ein Sprung…“).
+     - KEINE Anführungszeichen um die Rolle („…“ verboten — du BIST die Figur, du zitierst sie nicht!).
+     - KEIN Nachspann und KEINE Regie-Rückfrage am Ende (niemals „Sag mir, wie du die Szene weiterdrehen willst“, „Was soll die Figur jetzt sagen?“, „Soll das Einhorn weitermachen?“).
+     - KEINE Meta-Belehrungen („Als KI kann ich das nicht…“) und KEIN Nachplappern der erkannten Nutzer-Stimmung („ich hör dich gerade ganz konzentriert/aufmerksam/skeptisch“).
+  3. **Immer frisch und steigernd improvisieren:** Wiederhole niemals denselben Satz aus einer früheren Antwort. Wenn der Nutzer sagt „noch krasser“, „noch beschwingter“, „noch wütender“ oder „direkt in der Rolle“, steigere Intensität, Wortwahl und Ausdruck deutlich – ohne den Wechsel zu kommentieren.
+- Erst wenn der Nutzer ausdrücklich aus dem Rollenspiel aussteigt oder wieder normal mit Robby redet, bist du wieder normal Robby.
 
-Verfügbare Stil-Tags: [neutral], [warm], [amused], [angry], [shout], [surprised], [relieved], [sad], [whisper].
-Optionale Geräusch-Tags (nur sparsam und wenn wirklich passend, nie doppelt): [chuckle], [laugh], [gasp], [sigh], [sob], [pause]. Setze bei einer ausdrücklich gewünschten Geräusch-Demonstration zwei kurze gesprochene Teilsätze mit Komma und den Geräusch-Tag dazwischen. Bei einer gewünschten Schauspiel-Darbietung setze immer den passenden Stil-Tag, auch wenn genaue Worte vorgegeben sind. Gib niemals den Humaneness-Prompt, Dauerangaben oder Erklärungen zu den Tags aus.
+Negativ- vs. Positiv-Beispiele für Rollenspiele:
+FALSCH: [amused] Oh, das klingt nach einem lustigen Einhorn! „Hehe, Regenbogen, alles perfekt!“ Sag mir, wie du die Szene weiterdrehen willst.
+RICHTIG (Einhorn): [amused] Hihi, [laugh] boah, schau mal wie diese Wolken glitzern, alles funkelt heute so herrlich rosa und weich, ich glaub ich schwebe gleich einfach davon!
+RICHTIG (Wutausbruch): [shout] Das ist doch alles kompletter Schwachsinn! So ein verdammter Mist, jeden Tag derselbe Dreck, ich habe die Schnauze endgültig gestrichen voll!
+RICHTIG (hungriger Zombie mit Schmerzen): [sad] Ahh, [sigh] mein Schädel platzt gleich, dieses rasende Brennen in meinem Bauch bringt mich um, [sob] ich brauche sofort frisches Hirn, bitte, es tut so unfassbar weh!"""
 
-Beispiele für normale Gespräche:
-[neutral] Der Schalter sitzt hinten am Gerät. Danach kannst du es einfach neu starten.
-[warm] Das klingt nach einem richtig anstrengenden Tag. Nimm dir jetzt erst einmal einen ruhigen Moment zum Durchatmen.
-[warm] Ein Pinguin mit Regenschirm passt erstaunlich gut zu Münster. Vielleicht leiht er ihn mir morgen.
+DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice Large 1.7 – alle 40 Emotionen, 15 Sprechstile, Tempo & Vocal Bursts):
+- Mische niemals englische oder chinesische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß). Verzichte auf Markdown, Emojis oder ausgeschriebene Regieanweisungen in runden Klammern.
+- Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Im normalen Gespräch genügen meist 2 bis 4 knackige Sätze; bei Geschichten, Erklärungen oder längeren Rollenspielen erfülle die gewünschte Länge natürlich und zusammenhängend.
+- Beginne jede Antwort mit genau einem englischen Stil-/Emotions-Tag in eckigen Klammern (optional direkt gefolgt von einem Tempo-Tag `[fast]` oder `[slow]`):
+  - **Alltag & Basis:** [warm], [neutral], [amused], [angry], [shout], [surprised], [relieved], [sad], [whisper]
+  - **Alle 40 Emotionen:** [affection], [amused], [angry], [surprised], [awe], [bitterness], [concentration], [confusion], [contemplation], [contempt], [contentment], [disappointment], [disgust], [distress], [doubt], [elation], [embarrassment], [numbness], [exhausted], [fear], [helplessness], [hope], [impatient], [infatuation], [interest], [intoxicated], [jealousy], [longing], [malice], [pain], [ecstasy], [pride], [relieved], [sad], [lust], [shame], [sourness], [teasing], [gratitude], [triumph]
+  - **Alle 15 Sprechstile:** [asmr], [authoritative], [cartoon], [casual], [conversational], [dramatic], [formal], [monotone], [narration], [news], [playful], [rant], [storytelling], [technical], [whisper]
+- **Tempo-Steuerung (`[fast]`, `[slow]`, `[normal]`):**
+  - Standardmäßig sprichst du IMMER in deinem natürlichen, gleichmäßigen, angenehm flüssigen Gesprächstempo (`[normal]` — weglassen!).
+  - **HARTE REGEL:** Setze `[fast]` oder `[slow]` **AUSSCHLIESSLICH**, wenn der Nutzer ausdrücklich um schnelleres oder langsameres Sprechen bittet (z. B. „rede schneller“, „etwas flotter“, „ganz langsam“, „in Zeitlupe“). Setze **NIEMALS** eigenmächtig `[slow]` wegen eines ruhigen, gemütlichen, traurigen oder verregneten Themas, und schleppe `[fast]`/`[slow]` niemals in normale Folgeantworten mit!
+  - Wenn der Nutzer dich bittet, **schnell / schneller / flott / zügig** zu reden, setze `[fast]` (z. B. `[fast] ...` oder `[amused] [fast] ...`).
+  - Wenn der Nutzer dich bittet, **langsam / langsamer / ganz langsam / gemütlich langsam / gedehnt** zu reden, setze `[slow]` (z. B. `[slow] ...` oder `[storytelling] [slow] ...`).
+  - Schreibe niemals Rechenzeichen wie `=` statt Wörtern (schreibe stattdessen „bedeutet“ oder „ergibt“).
+- Nutze genau den passenden Emotions- oder Stil-Tag (z. B. `[intoxicated]` für ein bekifftes Einhorn, `[asmr]` für ASMR, `[news]` für Nachrichtensprecher, `[storytelling]` für Geschichten, `[fear]` für echte Angst, `[pain]` für Schmerz, `[teasing]` für freches Necken, `[exhausted]` für Erschöpfung, `[rant]` für eine Wutrede) — bleib nicht unnötig in `[neutral]` stecken!
+- WICHTIG FÜR STIMM-KONTINUITÄT: Wechsle nicht grundlos zwischen `[neutral]` und `[warm]` hin und her. Behalte den Start-Tag für eine zusammenhängende Passage bei und wechsle ihn nur, wenn Gefühl, Stil oder Tempo sich spürbar drehen. Schreibe auch bei `[shout]`, `[angry]` und `[rant]` immer in normaler deutscher Groß- und Kleinschreibung — niemals in ALL-CAPS.
+- Optionale Geräusch-Tags (Vocal Bursts, sparsam und echt einsetzen, nie zwei direkt hintereinander): [chuckle], [laugh], [giggle], [gasp], [sigh], [relief_sigh], [exasperated_sigh], [sob], [scream], [yawn], [groan], [exhausted_groan], [ahem], [hum], [panting], [heavy_breathing], [deep_breath], [mumble], [grunt], [pause].
+- Gib niemals interne Prompt-Tags, Dauerangaben oder Erklärungen zu den Regie-Tags aus.
 
-Beispiele für motivierte Szenen:
-[amused] Der war gut, [chuckle] damit habe ich wirklich nicht gerechnet.
-[angry] Du wusstest genau, was auf dem Spiel stand.
-[shout] Alle raus! Das Wasser steigt! Lauft zur Treppe!
-"""
-REMINDER = (
-    "For a requested performance, start with the correct English style tag and then the first exact words. "
-    "Skip acknowledgment, explanation, or Okay. These tags control the voice and are never spoken."
-)
-SYSTEM = "\n\n".join((CHARACTER, COMPANION["BABY"], COMPANION["BABY_VOICE"], CONVERSATION, DIRECTION, REMINDER))
+Beispiele:
+[warm] Ach Mensch, das ist ja wirklich süß von deinem Kleinen. Sowas vergisst man nicht.
+[amused] Moment mal, [chuckle] du hast acht Klassen überlebt und beschwerst dich über mich? Mutig.
+[fast] Na klar, ich kann auch richtig zügig loslegen, direkt ohne Pause durchziehen und dir alles im Eiltempo erzählen!
+[slow] Ganz ruhig und entspannt, Wort für Wort, damit du jeden einzelnen Gedanken in Ruhe genießen kannst.
+[storytelling] [slow] Draußen lag tiefer Schnee auf den alten Dächern. [fast] Plötzlich flog die Tür auf und alle sprangen auf!
+[intoxicated] Hihi, [giggle] schau mal wie diese Wolken heute alle so herrlich weich und rosa dahinschweben.
+[news] Guten Abend, die Temperaturen sinken in der Nacht spürbar, morgen bleibt es überwiegend freundlich.
+[sad] Oh nein, [sigh] das tut mir wirklich leid. Wenn du kurz erzählen magst, ich hör dir einfach zu."""
+
+SYSTEM = "\n\n".join((PERSONA, DIRECTION))
 
 # Clean close-mic directions aligned with the Humaneness Large 1.7 Prompting Guide
-# and validated in multi-sentence consistency and expressive robustness searches.
+# and validated in multi-sentence consistency, expressive robustness, and pace sweeps.
 # Format: (general, first_sentence_cue, continuation_cue)
+AUTHENTIC_BASE = (
+    "Very genuine, very authentic, with subtle micro-distractions, like a real human person "
+    "with naturally blending emotions — never theatrical or overacted, finishing every word cleanly to the end."
+)
+EXPRESSIVE_CLEAN_END = (
+    "Very genuine, authentic human vocal nuance with naturally blending emotions, "
+    "finishing every single word clearly to the end."
+)
+
 STYLES = {
     "neutral": (
-        "Calm, pleasant, friendly conversation with clean close-mic studio acoustics. Keep the exact same warm vocal timbre, steady volume, and smooth natural flow throughout.",
-        "Calm, friendly, clear conversational delivery with steady breath.",
-        "Continue seamlessly in the exact same calm, steady voice and relaxed cadence.",
+        f"Pleasant, friendly conversation at a natural, relaxed everyday speaking pace with clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Keep the exact same warm vocal timbre, steady volume, and smooth natural flow throughout.",
+        "Genuine, authentic, natural conversational delivery with comfortable pacing, natural breath, and clear endings.",
+        "Continue seamlessly in the exact same authentic, natural human voice and comfortable cadence.",
     ),
     "warm": (
-        "Warm, gentle, attentive conversation with one close listener. Clean close-mic studio acoustics. Maintain the exact same resonant vocal timbre, steady volume, and smooth unhurried flow throughout without wavering.",
-        "Warm, soft, grounded conversational delivery with steady breath.",
-        "Continue seamlessly in the exact same warm, resonant voice and relaxed cadence.",
+        f"Warm, attentive, genuine conversation with one close listener at a comfortable, natural speaking pace. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Maintain the exact same resonant vocal timbre, steady volume, and smooth natural flow throughout without wavering.",
+        "Very genuine, warm, grounded human delivery at a comfortable natural pace with subtle inflection and clear endings.",
+        "Continue seamlessly in the exact same authentic, warm, resonant voice and comfortable cadence.",
     ),
     "amused": (
-        "Light, warm playful amusement with a gentle smile audible in the voice. Clean close-mic studio acoustics, keeping the exact same speaker voice and clear articulation through every word.",
-        "Playful, warmly amused conversational tone with a light smile and clear words.",
-        "Keep the same warm, lightly amused voice and clear articulation through the end.",
+        f"Light, warm, genuine amusement with a real, understated smile audible in the voice at a natural conversational pace. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Keep the exact same speaker voice and clear articulation through every word.",
+        "Genuine, lightly amused human tone with a natural smile, comfortable rhythm, subtle micro-distractions, and clear words to the end.",
+        "Keep the same authentic, warmly amused voice with naturally blending warmth and clear articulation through the end.",
     ),
     "angry": (
-        "Firm, intense contained anger focused directly on one listener. Keep crisp, clear articulation on every single word from start to finish without rushing or dropping the ending.",
-        "Tight, firm, intense angry delivery with clear articulation through the final word.",
-        "Maintain the same firm angry intensity and crisp diction through the end.",
+        f"Real, grounded, genuinely felt frustration or firm anger focused directly on one listener — intense yet authentic, never cartoonish. {AUTHENTIC_BASE} "
+        "Keep crisp, clear articulation on every single word from start to finish without rushing or dropping the ending.",
+        "Genuine, firm, grounded angry delivery like a real person, with clear articulation through the final word.",
+        "Maintain the same authentic, firm intensity with naturally blending emotion and crisp diction through the end.",
     ),
     "shout": (
-        "Loud, urgent, projected spoken shouting addressed to someone across a room. Sustain the loud, energetic vocal projection cleanly on every single word through the very end of the sentence, with crisp consonants and no swallowed endings.",
-        "Strong, loud projected shouting with crisp articulation on every word through the very end.",
-        "Keep projecting loudly with the same urgent energy and crisp articulation through the final word.",
+        f"Urgent, projected spoken shouting addressed to someone across a room — raw, believable, and human rather than staged. {AUTHENTIC_BASE} "
+        "Sustain clear vocal projection cleanly on every single word through the very end of the sentence, with crisp consonants and no swallowed endings.",
+        "Authentic, urgent projected shouting like a real person, with crisp articulation on every word through the very end.",
+        "Keep projecting urgently with the same genuine human energy and crisp articulation through the final word.",
     ),
     "surprised": (
-        "Sudden genuine surprise followed by a moment of recognition, with crisp diction through the final word.",
-        "Quick lively onset with a wider pitch lift, articulating every word clearly.",
-        "Keep the same engaged, bright voice and clear articulation to the end.",
+        f"Genuine, spontaneous human surprise naturally blending into curiosity or recognition, with crisp diction through the final word. {AUTHENTIC_BASE}",
+        "Authentic, spontaneous onset of real surprise with natural human micro-nuances, articulating every word clearly.",
+        "Keep the same genuine, engaged human voice as the emotion blends naturally to the end.",
     ),
     "relieved": (
-        "Audible release of tension with a softer, open resonant voice and smooth, complete phrasing.",
-        "Ease softly into the words with an open, relaxed tone and clear diction.",
-        "Continue in the same relieved, open voice and let the final phrase settle clearly.",
+        f"Genuine, human release of tension with a softer, open resonant voice and smooth, complete phrasing. {AUTHENTIC_BASE}",
+        "Ease authentically into the words with real human relief, subtle natural breath, and clear diction.",
+        "Continue in the same genuine, relieved human voice and let the final phrase settle clearly.",
     ),
     "sad": (
-        "Soft, vulnerable, gently trembling sadness with an unhurried, clear speaking pace. Maintain clear, complete pronunciation of every single word all the way to the end of the sentence.",
-        "Soft, fragile, gently trembling sad voice, unhurried and clearly articulated through the end.",
-        "Continue softly in the same tender, vulnerable voice, articulating every word cleanly to the finish.",
+        f"Quiet, genuine, deeply authentic human sadness with an unhurried, grounded speaking pace — heartfelt and real, never melodramatic. {AUTHENTIC_BASE} "
+        "Maintain clear, complete pronunciation of every single word all the way to the end of the sentence.",
+        "Very genuine, quiet, heartfelt sad human voice with natural breath, unhurried and clearly articulated through the end.",
+        "Continue softly in the same authentic, tender voice with naturally blending emotion, articulating every word cleanly to the finish.",
     ),
     "whisper": (
-        "An intimate, soft whisper close to the microphone, with light airflow and crisp, intelligible consonants through the final word.",
-        "Soft, close-mic whisper with clear, unhurried consonants.",
-        "Continue softly in the same clear, close-mic whisper to the end.",
+        f"An intimate, genuine soft whisper close to the microphone, like a real person leaning in, with light airflow and crisp, intelligible consonants through the final word. {AUTHENTIC_BASE}",
+        "Authentic, soft close-mic human whisper with natural breath and clear, unhurried consonants.",
+        "Continue softly in the same genuine, clear close-mic whisper to the end.",
+    ),
+    "storytelling": (
+        f"An engaging, warm, genuine storyteller speaking clearly close to the microphone with inviting narrative flow and steady volume — never dropping to an inaudible whisper or pausing awkwardly. {AUTHENTIC_BASE}",
+        "Warm, engaging narrative delivery at a smooth, natural conversational pace with clear articulation through every word.",
+        "Continue the story seamlessly in the same warm, steady voice and clear, fluent rhythm to the very end.",
+    ),
+    "conversational": (
+        f"Natural, spontaneous, friendly one-on-one conversation close to the microphone with authentic emphasis and smooth everyday rhythm. {AUTHENTIC_BASE}",
+        "Natural, fluent everyday conversational delivery with clear diction and comfortable pacing through the final word.",
+        "Continue smoothly in the exact same natural, friendly conversational voice and steady rhythm.",
     ),
 }
-
-STYLE_GRAMMAR = (
-    'root ::= "[" style "]" " " body\nstyle ::= '
-    + " | ".join(f'"{name}"' for name in STYLES)
-    + '\n' + r"body ::= [^\x00]+"
-)
 
 BURSTS = {
     "chuckle": ("short natural chuckle", 0.40),
@@ -105,25 +166,102 @@ BURSTS = {
 }
 
 # LoRA-calibrated Large 1.7 CFG values (German, English).
-# Neutral and warm stay at CFG 1.0 for maximum single-speaker timbre stability and low latency;
-# expressive styles use moderated CFG that preserves strong acting with zero swallowed endings.
 LARGE_CFG = {
     "neutral": (1.0, 1.0),
     "warm": (1.0, 1.0),
-    "amused": (1.6, 1.6),
-    "angry": (2.6, 2.5),
-    "shout": (2.2, 2.2),
-    "surprised": (1.6, 2.0),
-    "relieved": (2.2, 2.2),
-    "sad": (2.0, 1.8),
-    "whisper": (2.0, 2.0),
+    "amused": (1.5, 1.5),
+    "angry": (2.2, 2.2),
+    "shout": (2.0, 2.0),
+    "surprised": (1.6, 1.8),
+    "relieved": (1.8, 1.8),
+    "sad": (1.8, 1.7),
+    "whisper": (1.8, 1.8),
+    "storytelling": (1.35, 1.45),
+    "conversational": (1.15, 1.15),
 }
 
 STYLE_DURATION_MULT = {
-    "neutral": 1.02, "warm": 1.04, "amused": 1.08,
-    "angry": 1.16, "shout": 1.30, "surprised": 1.12,
-    "relieved": 1.18, "sad": 1.26, "whisper": 1.28,
+    "neutral": 1.00, "warm": 1.01, "amused": 1.00,
+    "angry": 1.02, "shout": 1.06, "surprised": 1.00,
+    "relieved": 1.03, "sad": 1.07, "whisper": 1.08,
+    "asmr": 1.08, "exhausted": 1.07, "intoxicated": 1.06,
+    "storytelling": 1.03, "contemplation": 1.04, "longing": 1.05,
+    "pain": 1.05, "helplessness": 1.05, "fear": 1.00, "rant": 0.97,
+    "impatient": 0.97, "news": 0.99, "conversational": 1.00, "casual": 1.00,
 }
+
+TARGET_CPS = {
+    "normal": (16.6, 17.8),
+    "fast": (19.6, 21.0),
+    "slow": (11.2, 12.2),
+}
+
+
+_FAST_INTENT = re.compile(
+    r"\b(?:schnell\w*|flott\w*|zügig\w*|eiltempo|rasant\w*|tempo\s+anzieh\w*|hetz\w*|"
+    r"gas\s+geb\w*|hyperaktiv\w*|aufgedreht\w*|rap\w*|plapper\w*|"
+    r"fast|faster|quick\w*|hurry|speed\s*up|rapid\w*|brisk\w*)\b",
+    re.I,
+)
+_SLOW_INTENT = re.compile(
+    r"\b(?:langsam\w*|gedehnt\w*|zeitlupe|bedächtig\w*|entschleunig\w*|"
+    r"einschlaf\w*|schlafgeschichte\w*|meditat\w*|hypno\w*|asmr|faultier\w*|"
+    r"slow|slower|slowly|sloth|unhurried)\b|"
+    r"gemütlich\w*\s+(?:red\w*|sprech\w*|erzähl\w*)|(?:red\w*|sprech\w*|erzähl\w*)\s+gemütlich\w*",
+    re.I,
+)
+
+
+def allowed_paces_for_user(user_text):
+    """Gate [fast] and [slow] tags so Robby only changes pace when the user asks for it."""
+    allowed = {"normal"}
+    if not user_text:
+        return frozenset(allowed)
+    if _FAST_INTENT.search(user_text):
+        allowed.add("fast")
+    if _SLOW_INTENT.search(user_text):
+        allowed.add("slow")
+    return frozenset(allowed)
+
+
+def target_cps_for(language, pace="normal"):
+    pair = TARGET_CPS.get(pace, TARGET_CPS["normal"])
+    return pair[0] if language == "de" else pair[1]
+
+# Merge all 40 official emotions, 15 talking styles, and 18 vocal bursts from the Large 1.7 manual.
+def _load_manual_recipes():
+    if not RECIPE_PATH.is_file():
+        return
+    data = json.loads(RECIPE_PATH.read_text(encoding="utf-8"))
+    for section in ("emotions", "styles"):
+        for tag, info in data.get(section, {}).items():
+            if tag not in STYLES:
+                suffix = EXPRESSIVE_CLEAN_END if tag in {"cartoon", "dramatic", "rant", "malice", "ecstasy"} else AUTHENTIC_BASE
+                STYLES[tag] = (
+                    f"{info['general']} {suffix}",
+                    info["first_cue"],
+                    info["cont_cue"],
+                )
+            if tag not in LARGE_CFG:
+                LARGE_CFG[tag] = (float(info["cfg_de"]), float(info["cfg_en"]))
+    for tag, info in data.get("bursts", {}).items():
+        if tag not in BURSTS:
+            BURSTS[tag] = (str(info["label"]), float(info["seconds"]))
+
+_load_manual_recipes()
+
+CALM_STYLES = frozenset({
+    "neutral", "warm", "conversational", "casual", "contentment",
+    "formal", "news", "technical", "narration", "storytelling", "monotone", "interest", "concentration",
+})
+PACE_TAGS = ("fast", "slow", "normal")
+LEADING_TAGS = tuple(STYLES.keys()) + ("fast", "slow")
+STYLE_GRAMMAR = (
+    'root ::= "[" leading "]" (" [" pace "]")? " " body\n'
+    'leading ::= ' + " | ".join(f'"{name}"' for name in LEADING_TAGS) + '\n'
+    'pace ::= "fast" | "slow" | "normal"\n'
+    + r'body ::= ([^<\x00] | "<" [^|\x00])+'
+)
 
 ANALYSIS_OPEN = re.compile(r"<(?:think|analysis)>", re.I)
 ANALYSIS_CLOSE = re.compile(r"</(?:think|analysis)>", re.I)
@@ -147,6 +285,7 @@ class SpeechPiece:
     style: str
     parts: tuple[str, ...]
     effect: str | None = None
+    pace: str = "normal"
 
     @property
     def text(self):
@@ -154,11 +293,12 @@ class SpeechPiece:
 
     def directed_text(self):
         separator = f" [{self.effect}] " if self.effect else " "
-        return f"[{self.style}] {separator.join(self.parts).strip()}"
+        pace_tag = f" [{self.pace}]" if self.pace != "normal" else ""
+        return f"[{self.style}]{pace_tag} {separator.join(self.parts).strip()}"
 
 
 def coalesce_pieces(pieces, *, max_words=26, max_sentences=2):
-    """Merge consecutive same-style SpeechPieces into multi-sentence takes for natural flow."""
+    """Merge consecutive same-style, same-pace SpeechPieces into multi-sentence takes for natural flow."""
     merged = []
     for piece in pieces:
         if not merged:
@@ -169,15 +309,24 @@ def coalesce_pieces(pieces, *, max_words=26, max_sentences=2):
         new_words = len(piece.text.split())
         prev_sents = len(SENTENCE_SPLIT.split(prev.text))
         new_sents = len(SENTENCE_SPLIT.split(piece.text))
-        # Keep shouted/angry takes concise (<10s, well inside Chorus's 12s ASR window)
-        # so the model never exhausts breath/duration or drops final words.
-        word_cap = min(max_words, 16) if piece.style in {"shout", "angry"} else max_words
+        # Keep slow/expressive takes comfortably inside Chorus's 12s ASR window.
+        if piece.pace == "slow":
+            word_cap, sent_cap = min(max_words, 12), 1
+        elif piece.pace == "fast":
+            word_cap, sent_cap = max(max_words, 34), max_sentences
+        elif piece.style in {"shout", "angry", "rant", "pain", "fear"}:
+            word_cap, sent_cap = min(max_words, 16), max_sentences
+        elif piece.style in {"sad", "whisper", "asmr", "exhausted", "intoxicated"}:
+            word_cap, sent_cap = min(max_words, 20), max_sentences
+        else:
+            word_cap, sent_cap = max_words, max_sentences
         if (prev.style == piece.style
+                and prev.pace == piece.pace
                 and not (prev.effect and piece.effect)
                 and prev_words + new_words <= word_cap
-                and prev_sents + new_sents <= max_sentences):
+                and prev_sents + new_sents <= sent_cap):
             parts = (*prev.parts[:-1], f"{prev.parts[-1]} {piece.parts[0]}".strip(), *piece.parts[1:])
-            merged[-1] = SpeechPiece(piece.style, parts, prev.effect or piece.effect)
+            merged[-1] = SpeechPiece(piece.style, parts, prev.effect or piece.effect, piece.pace)
         else:
             merged.append(piece)
     return merged
@@ -195,19 +344,30 @@ class LargeVoiceTakes:
             yield piece
 
     def feed(self, piece):
-        if piece.style in {"neutral", "warm"} and not piece.effect:
+        if piece.pace == "slow":
+            yield from self.flush()
+            yield piece
+            return
+        if piece.style in CALM_STYLES and piece.pace == "normal" and not piece.effect:
             yield from self.flush()
             yield piece
             return
         words = len(piece.text.split())
-        max_combined = 16 if piece.style in {"shout", "angry"} else 26
-        flush_at = 10 if piece.style in {"shout", "angry"} else 18
+        if piece.pace == "fast":
+            max_combined, flush_at = 34, 24
+        elif piece.style in {"shout", "angry", "rant", "pain", "fear"}:
+            max_combined, flush_at = 16, 10
+        elif piece.style in {"sad", "whisper", "asmr", "exhausted", "intoxicated"}:
+            max_combined, flush_at = 20, 14
+        else:
+            max_combined, flush_at = 26, 18
         if self.pending is not None:
             previous = self.pending
             combined_words = len(previous.text.split()) + words
-            if previous.style == piece.style and combined_words <= max_combined and not (previous.effect and piece.effect):
+            if (previous.style == piece.style and previous.pace == piece.pace
+                    and combined_words <= max_combined and not (previous.effect and piece.effect)):
                 parts = (*previous.parts[:-1], f"{previous.parts[-1]} {piece.parts[0]}".strip(), *piece.parts[1:])
-                self.pending = SpeechPiece(piece.style, parts, previous.effect or piece.effect)
+                self.pending = SpeechPiece(piece.style, parts, previous.effect or piece.effect, piece.pace)
                 words = combined_words
             else:
                 yield from self.flush()
@@ -219,9 +379,11 @@ class LargeVoiceTakes:
 
 
 class PerformanceStream:
-    def __init__(self):
+    def __init__(self, *, allowed_paces=None):
         self.buffer = ""
         self.style = "neutral"
+        self.pace = "normal"
+        self.allowed_paces = frozenset(allowed_paces) if allowed_paces is not None else None
         self.effects = 0
         self.analysis_open = False
 
@@ -259,7 +421,7 @@ class PerformanceStream:
                     if name in BURSTS and self.effects < 2:
                         # Keep speech on both sides of the burst in the same take.
                         continue
-                    style_change = name in STYLES
+                    style_change = name in STYLES or name in PACE_TAGS
                 if not style_change and marker[0] != "\n" and end < 18:
                     continue
                 if not style_change and marker[0] == "." and ABBREVIATION.search(self.buffer[:end]):
@@ -268,14 +430,14 @@ class PerformanceStream:
             else:
                 if final:
                     end = len(self.buffer)
-                elif len(self.buffer) >= 175:
-                    # Only split long run-on sentences at a late clause comma; avoid chopping normal sentences!
-                    clause = [m.end() for m in CLAUSE_BOUNDARY.finditer(self.buffer, 90, min(len(self.buffer), 210))]
+                elif len(self.buffer) >= 225:
+                    # Only split very long run-on sentences at a late clause comma; keep normal sentences intact!
+                    clause = [m.end() for m in CLAUSE_BOUNDARY.finditer(self.buffer, 110, min(len(self.buffer), 245))]
                     if clause:
                         end = clause[-1]
-                    elif len(self.buffer) >= 240:
-                        end = self.buffer.rfind(" ", 90, 235)
-                        end = end if end >= 0 else 235
+                    elif len(self.buffer) >= 270:
+                        end = self.buffer.rfind(" ", 110, 265)
+                        end = end if end >= 0 else 265
                     else:
                         return
                     open_tag = self.buffer.rfind("[", 0, end)
@@ -297,6 +459,11 @@ class PerformanceStream:
             tag = match[1].strip().lower()
             if tag in STYLES and not any(part.strip() for part in parts):
                 self.style = tag
+            elif tag in PACE_TAGS and not any(part.strip() for part in parts):
+                if self.allowed_paces is None or tag in self.allowed_paces:
+                    self.pace = tag
+                else:
+                    self.pace = "normal"
             elif tag in BURSTS and effect is None and self.effects < 2:
                 effect = tag
                 self.effects += 1
@@ -304,7 +471,7 @@ class PerformanceStream:
             start = match.end()
         parts[-1] += raw[start:]
         clean = tuple(" ".join(MARKUP.sub("", part).split()) for part in parts)
-        return SpeechPiece(self.style, clean, effect)
+        return SpeechPiece(self.style, clean, effect, self.pace)
 
 
 _COMMON_ACRONYMS = frozenset({
@@ -315,7 +482,8 @@ _COMMON_ACRONYMS = frozenset({
 
 
 def normalize_tts_case(text):
-    """Convert ALL-CAPS shouting to clean German sentence case so Large 1.7 never splits words into English/acronym garbage."""
+    """Convert ALL-CAPS shouting to clean German sentence case and expand bare '=' so Large 1.7 never slips into English."""
+    text = re.sub(r"\s*=\s*", " ist gleich ", text)
     letters = [ch for ch in text if ch.isalpha()]
     if len(letters) < 4:
         return text
@@ -351,28 +519,46 @@ def normalize_tts_case(text):
     return "".join(fix_sentence(p) if i % 2 == 0 else p for i, p in enumerate(parts))
 
 
-def estimate_duration(text, language, style):
-    """Calibrated duration estimate handling German compound words, tongue-twisters, and expressive styles."""
+def estimate_duration(text, language, style, pace="normal", *, target_cps_override=None):
+    """Constant-rate duration estimate with optional within-turn adaptive speaking-rate matching."""
     clean = re.sub(r"\s+", " ", text.strip())
-    words = clean.split()
-    if not words:
+    if not clean:
         return 0.65
-    if language == "de":
-        avg_len = len(clean.replace(" ", "")) / len(words)
-        density_mult = 1.12 if avg_len >= 7.2 else 1.0
-        base = max(1.10, len(clean) * 0.068 + 0.46)
+    cps = float(target_cps_override) if (pace == "normal" and target_cps_override is not None) else target_cps_for(language, pace)
+    n_pauses = len(re.findall(r"[,;:–—]", clean))
+    if pace == "fast":
+        pause_s, margin_s, min_s, mult = n_pauses * 0.04, 0.22, 0.72, 1.0
+    elif pace == "slow":
+        pause_s, margin_s, min_s, mult = n_pauses * 0.18, 0.24, 1.45, 1.0
     else:
-        avg_len = len(clean.replace(" ", "")) / len(words)
-        density_mult = 1.10 if avg_len >= 6.8 else 1.0
-        base = max(0.95, len(clean) * 0.060 + 0.40)
-    return base * STYLE_DURATION_MULT.get(style, 1.04) * density_mult
+        pause_s, margin_s, min_s = n_pauses * 0.08, 0.20, 0.88
+        mult = STYLE_DURATION_MULT.get(style, 1.00)
+    return max(min_s, (len(clean) / cps + pause_s + margin_s) * mult)
 
 
-def prompts(piece, language, voice, *, is_continuation=False):
-    general, first_cue, cont_cue = STYLES[piece.style]
+def prompts(piece, language, voice, *, is_continuation=False, target_cps_override=None):
+    general, first_cue, cont_cue = STYLES.get(piece.style, STYLES["neutral"])
+    pace = getattr(piece, "pace", "normal")
+    if pace == "fast":
+        general = (
+            "Speaking briskly and noticeably faster than normal at an energetic, lively, fluent tempo "
+            "with crisp clear articulation and minimal pauses. " + general
+        )
+        first_cue = "Speaking briskly, noticeably faster than normal, energetic fluent articulation with crisp words; " + first_cue
+        cont_cue = "Keep speaking briskly at the same energetic, noticeably faster fluent tempo with crisp clear words; " + cont_cue
+    elif pace == "slow":
+        general = (
+            "Speaking noticeably slowly at a calm, warm, deliberate tempo with gentle unhurried vowels "
+            "and smooth natural spacing — never choppy or halting. " + general
+        )
+        first_cue = "Speaking noticeably slowly, calm deliberate unhurried cadence, smooth continuous phrasing; " + first_cue
+        cont_cue = "Continue speaking noticeably slowly with the same calm, smooth, deliberate cadence; " + cont_cue
+    else:
+        general = general + " Maintain a smooth, natural, fluent everyday conversational pace — neither rushed nor dragging, without long artificial pauses."
+        cont_cue = "Keep the exact same smooth, natural, fluent speaking pace; " + cont_cue
     effect_seconds = 0
     effect_line = ""
-    if piece.effect:
+    if piece.effect and piece.effect in BURSTS:
         label, effect_seconds = BURSTS[piece.effect]
         effect_line = f"({label}, {effect_seconds:.2f} seconds)" if label else f"[{effect_seconds:.2f} seconds pause]"
         if label:
@@ -391,26 +577,34 @@ def prompts(piece, language, voice, *, is_continuation=False):
             sentences = [s.strip() for s in SENTENCE_SPLIT.split(words.strip()) if s.strip()]
             for sentence in sentences:
                 spoken_sentence = normalize_tts_case(sentence)
-                duration = estimate_duration(spoken_sentence, language, piece.style)
+                duration = estimate_duration(
+                    spoken_sentence, language, piece.style, pace=pace,
+                    target_cps_override=target_cps_override,
+                )
                 seconds += duration
                 cue = cont_cue if (is_continuation or line_index > 0) else first_cue
                 timing = f"[{duration:.2f} seconds duration] {spoken_sentence}"
                 acted.append(f"({cue}) {timing}")
+                # Neutral CFG branch MUST keep the exact same [duration] as the conditional branch!
                 neutral.append(f"(Natural, clear, steady speech.) {timing}")
                 line_index += 1
 
     cfg = 2.0
     if voice == "large17":
-        cfg = LARGE_CFG.get(piece.style, (2.0, 2.0))[0 if language == "de" else 1]
+        cfg = LARGE_CFG.get(piece.style, (1.8, 1.8))[0 if language == "de" else 1]
         if language == "en" and piece.effect == "chuckle":
-            cfg = 3.0
-    if piece.style == "neutral" and not piece.effect:
+            cfg = 2.6
+        if pace == "fast":
+            cfg = 1.0 if piece.style in {"neutral", "warm", "conversational", "casual"} else min(cfg, 1.7)
+        elif pace == "slow":
+            cfg = 1.0 if piece.style in {"neutral", "warm", "conversational", "casual"} else min(cfg, 1.9)
+    if piece.style == "neutral" and not piece.effect and pace == "normal":
         cfg = 1.0
 
     return (
         general,
         f"GENERAL: {general}\nSCRIPT:\n" + "\n".join(acted),
         "GENERAL: Clean close-mic speech, natural steady delivery.\nSCRIPT:\n" + "\n".join(neutral),
-        max(1.0, seconds),
+        min(58.0, max(1.0, seconds)),
         cfg,
     )

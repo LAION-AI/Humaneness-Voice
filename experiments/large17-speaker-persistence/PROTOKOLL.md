@@ -317,3 +317,199 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
 - **Live-Deployment & Skalierungsplan:**
   - `gp-dpo-epoch-1.safetensors` live auf `robby-web` + `thorsten-reference-8s.wav` (`check_joins.py same_sentence median 0.659`, `check_delivery.py 4/4 OK`, Voice Conversion aus).
   - Vollständiger Skalierungsplan für 6k–15k Stimmen (Dual-Encoder ECAPA+WeSpeaker, Stress-Batch für echte On-Policy-Cutoffs/Babbles, entkoppelte Speaker-/Stop-Loss-Gewichtung `beta_audio=3.5 / w_speaker=1.5`, Multi-Length-Referenz-Augmentierung): siehe `GP_DPO_SCALING_PLAN.md`.
+
+### 8. Live-Deployment 2026-12-08: `laion/Humaneness-Voice-Large-1.7-GP-DPO-6k` & Optionale 4-Stimmen-Auswahl (2 Männer + 2 Frauen)
+- **Checkpoint:** [`laion/Humaneness-Voice-Large-1.7-GP-DPO-6k`](https://huggingface.co/laion/Humaneness-Voice-Large-1.7-GP-DPO-6k) (`sha=c4a35a3b99e55c50fd709d26263e2a8ec1a29351`), live geladen über den bit-exakt gemergten nativen Rank-32-Adapter `/mnt/block-storage/humaneness/gp-dpo-6k/gp-dpo-6k-cont-r32-ep1.safetensors` (`ROBBY_LARGE17_LORA`, Base-Revision `80973b899d203ecce852298e71ed7a3ecf11ac8d`, Voice Conversion aus).
+- **Wählbare Sprecherstimmen (2 Männer + 2 Frauen, optional umschaltbar im Web-Frontend):**
+  - `thorsten` (**Thorsten (Mann)**, Standard): `assets/thorsten-reference-8s.wav` (`8,86 s`, CC0)
+  - `lukas` (**Lukas (Mann)**): `assets/speakers/lukas.wav` (`9,32 s`, CC-BY-4.0, DNSMOS 3,643)
+  - `clara` (**Clara (Frau)**): `assets/speakers/clara.wav` (`13,08 s`, CC-BY-4.0, MLS German female)
+  - `elena` (**Elena (Frau)**): `assets/speakers/elena.wav` (`9,14 s`, CC-BY-4.0, DNSMOS 3,600)
+- **Implementierung (`chorus.py`, `speech.py`, `sessions.py`, `app.py`, `static/index.html`, `static/client.js`, `voice_study/test_voice_continuity.py`):**
+  - `SpeakerQuality` cached ECAPA-Referenz-Embeddings pro Referenz-WAV (`reference_embedding`), `ChorusScorer` bewertet Kandidaten stets gegen die aktuell gewählte Sprecherstimme.
+  - `Voice` registriert alle 4 Stimmen, wärmt beim Start sowohl Codec-Referenzcodes als auch ECAPA-Embeddings für alle 4 Stimmen vor (0 ms Kaltstart beim Umschalten) und reicht `speaker_id` durch `stream → generate → Chorus / Direct`.
+  - WebSocket-Event `{"type": "tts_speaker", "speaker": "<id>"}` setzt `session.data.tts_speaker` und leert beim Wechsel sofort `tts_anchor`, `tts_session_anchor` und `last_voice_style` (kein Stimm-Bleeding zwischen Sprechern). `/health`, `ready` und `session` liefern `tts_speakers` und `default_tts_speaker`; `<select id="tts-speaker">` im UI speichert die Wahl in `sessionStorage`.
+- **Live-Verifikation (`robby-web` + öffentlicher Cloudflare-Tunnel, 16/16 Unit-Tests grün):**
+  - **Alle 4 Stimmen in einer Live-Session umgeschaltet (`live_gp_dpo_6k_speakers`, 0 Fallbacks, TTFA 664–918 ms, alle 4 WAVs direkt abgehört):**
+    - `thorsten`: ECAPA `own_ref_cos = 0.714`, `intra = 0.758` (vs. andere `0.088–0.307`)
+    - `lukas`: ECAPA `own_ref_cos = 0.789`, `intra = 0.753` (vs. andere `0.102–0.189`)
+    - `clara`: ECAPA `own_ref_cos = 0.791`, `intra = 0.860` (vs. andere `0.015–0.498`)
+    - `elena`: ECAPA `own_ref_cos = 0.772`, `intra = 0.796` (vs. andere `0.064–0.535`)
+  - **`check_joins.py` (live GP-DPO-6k):** `same_sentence` Median `0.702` (Min `0.639`), `sentence_join` Median `0.721` (Min `0.568`), `cross_turn` `0.601`, `0` Fallbacks, `0` unverifizierte Takes, TTFA `689–907 ms`.
+  - **`check_delivery.py` (live GP-DPO-6k):** 4/4 Turns (`neutral → neutral → angry → neutral`) sauber bestanden; alle 6 `robby-*`-Dienste `active`.
+- **Hugging-Face-Model-Cards & vollständige Doku-Synchronisation (2026-12-08):**
+  - Live-Verifikationswerte und Best Practices (Chorus `N=4`, Temperaturen `0.66`/`0.72`, Stop-Head `0.25`, CFG `1.0`/`1.6–2.6`, 8–13 s `-17 LUFS` Referenz, 275-Frame-Prefix + 12-Frame-Codec-Priming, kein ALL-CAPS, Links zum 1.7 Prompting Manual) direkt in beide HF-Repos geschrieben:
+    - [`laion/Humaneness-Voice-Large-1.7-GP-DPO-6k`](https://huggingface.co/laion/Humaneness-Voice-Large-1.7-GP-DPO-6k) (Commits `9f2561aa`, `97b3f19a`)
+    - [`laion/Humaneness-Voice-Large-1.7`](https://huggingface.co/laion/Humaneness-Voice-Large-1.7) (Commits `8ed2fb3b`, `13749918`)
+  - Sämtliche lokalen Übergabedokumente (`AGENTS.md`, `API.md`, `OPERATIONS.md`, `README.md`, `TTS_CONTINUATION.md`, `GP_DPO_SCALING_PLAN.md`, `VOICE_CONSISTENCY_REPORT.md`, `PROTOKOLL.md`) auf den einheitlichen Produktivstand gebracht.
+
+### 9. Feature-Release 2026-12-10: Context-Aware Speaker Enrollment (Proposal v1.0), EARS-Emotionen, BUD-E-Memory, TYGER-Abschaltung & „Stopp Robby“-Barge-in-Fix
+- **Two-Speed Speaker Enrollment & Emotion/Voice-Captions (`ears_sidecar.py`, `speaker_memory.py`, `identity_resolver.py`, `app.py`):**
+  - **Fast Synchronous Sidecar (parallel zu Nemotron ASR, ~0 ms extra TTFA):** `WeSpeaker` (CPU, ~15 ms) + `Humaneness EARS-Medium` (`/mnt/block-storage/humaneness/voice-converter/ears/hub/`, GPU ~8–17 ms, ~370 MB VRAM) + Median-F0-Geschlechtsfusion liefern pro Turn Sprecher-ID, Konfidenz, Aufnahmequalität/Rauschen, Emotionen und deutsche Voice-Captions.
+  - **Bias-Freies Bounded Core-Set (`K_max=8`, Slots `#1–#2` gepinnt):** Zuverlässigkeitsgewichteter L2-Zentroid (70 %) + `1/K`-normalisiertes LogSumExp (30 %) + varianzbewusste Radius-Verengung + Bayes-Prior-Shift + 5-Gate-Auto-Growth (max. 2 Prototypen/Tag, Non-Redundancy `< 0.92`).
+  - **4-Tier Epistemic Trust Ladder & Sofortiger Anti-Hijack-Guard:** Tier 0 (`GUEST_xx`, RAM 24h) → Tier 1 (`THIRD_PARTY_ADDRESS`, nur Hypothese) → Tier 2 (`DIRECT_SELF_ID` + `>= 2.0 s` saubere Sprache → provisorische DB) → Tier 3 (Multi-Turn-Bestätigung → verifiziert). Behauptet eine unbekannte Stimme einen bereits eingelernten Namen (*„Ich bin Christoph!“*), blockiert `check_verbal_claim_collision()` noch **vor** Robbys Antwort (`ANTI_HIJACK_BLOCKED`, Profil bleibt geschützt, Robby fragt charmant nach).
+  - **Cross-Session-Persistenz pro IP & BUD-E-Wiki-Memory:** SQLite unter `/mnt/block-storage/humaneness/robby-memory/speaker_memory.sqlite3` (Namespace per `CF-Connecting-IP` / `X-Forwarded-For` / `X-Robby-Memory-Key`). Asynchroner JSON-Resolver auf Qwen4-35B-A3B (`0 MB` extra VRAM) speichert kompakte Wiki-Notizen mit `trigger_words` (1st-order) und `related_concepts` (2nd-order 1-Hop).
+  - **Additive HTTP/WS-API & Web-UI (`static/index.html`, `static/client.js`, `static/style.css`):** Neue Endpunkte `GET /api/memory`, `DELETE /api/memory/speakers/{id}`, `DELETE /api/memory/articles/{id}`, `DELETE /api/memory` (alle bestehenden Endpunkte unverändert!). Live-Identitäts-/Emotions-Badge + scrollbares Panel **„Sprecher & Gedächtnis“** mit Eingelernten Sprechern, Wiki-Notizen, Enrollment-Protokoll (*wann, wen, wie, warum*) und Einzel-/Gesamtlöschung.
+- **TYGER deaktiviert & „Stopp / Stopp Robby“-Barge-in repariert (`tyger.conf`, `recognition.py`, `app.py`):**
+  - Drop-in `/etc/systemd/system/robby-web.service.d/tyger.conf` setzt `ROBBY_TYGER_URL=` (`turn_detector: "silero"`).
+  - Erweiterte `STOP`-/`is_stop`-Matching-Logik für alle Robby-Varianten (`robby|robbi|robbie|robi|roby|hobby|ruby`) + Mid-Playback-Stopp-Probe (prüft während der Wiedergabe alle `0,55 s` die letzten `2,2 s` via `/stop-check`, noch vor Echo-Gating; `stop_transcript` schneidet längere Segmente auf die letzten `3,2 s`).
+- **Live-Verifikation (20/20 Unit-Tests grün + 5/5 End-to-End-Live-Tests bestanden):**
+  - Open-Mic *„Stopp Robby!“* ohne `playback_reference`: nach **`55,4 ms`** mitten in der Antwort sauber abgebrochen.
+  - Auto-Enrollment (`Christoph`, Tier 0 → Tier 2 + BUD-E Wiki-Notiz) → Cross-Session-Wiedererkennung in neuer WS-Verbindung (**`ACCEPTED`, `p=0.985`, Tier 3**, erinnert Münster & Sprachassistenten) → sofortiger Anti-Hijack-Block gegen weibliche Stimme (`p=0.00, cos=0.07`, `ANTI_HIJACK_BLOCKED`) → `DELETE /api/memory` sauber geleert.
+  - Bestehende Endpunkte (`/api/llm/capabilities`, `/health`, öffentlicher Cloudflare-Tunnel) 100 % grün.
+
+### 10. LLM-Umstellung 2026-12-10: `thinkingmachines/Inkling-2-Mini` (NVFP4 + `inkling2_notthink.jinja`)
+- **Motivation:** Deutlich natürlicheres, idiomatischeres Deutsch als Qwen4-35B-A3B und gleichzeitig ~17 GB mehr freier GPU-VRAM (`24,0 GB` frei statt `6,8 GB`).
+- **Gewichte (`ggml-org/Inkling-2-Mini-GGUF`):** `/mnt/block-storage/inkling-gguf/Inkling-2-Mini-NVFP4.gguf` (`17,6 GB`, originale NVFP4-Experts + Q8_0, KLD `0.0029`) + `mmproj-Inkling-2-Mini-BF16.gguf` (`613 MB`, `text` + `image` + `video`).
+- **Wichtiges Template-Learning (`inkling2_notthink.jinja`):** Das Standard-Template von Inkling 2 Mini beendet den Prompt ohne `<|message_model|><|content_text|>`, sodass das Modell trotz `reasoning_effort: "none"` zunächst `<|content_thinking|>` emittiert (und mit GBNF-`STYLE_GRAMMAR` kollidiert). `--reasoning-budget 0` führt zudem bei `temperature=0` zu Endlosschleifen. Das lokale Template [inkling2_notthink.jinja](inkling2_notthink.jinja) hängt bei `reasoning_effort == "none"` / `enable_thinking == false` direkt `<|message_model|><|content_text|>` an → `0` Thinking-Tokens, `2 s` Server-Start, perfekte Kompatibilität mit `STYLE_GRAMMAR`, `ROUTE_GRAMMAR` und dem Async-JSON-Resolver.
+- **API-Kompatibilität:** `multimodal.py` akzeptiert weiterhin sowohl `thinkingmachines/Inkling-2-Mini` als auch den Legacy-Alias `AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF` (oder `None`).
+- **Live-Verifikation:** Flüssige deutsche Antworten (`[warm]`, `[angry]` mit `first_token_ms: 252 ms`, `first_pcm_ms: 843 ms`, `0` Chorus-Fallbacks), korrektes Open-Meteo-Wetter-Routing (`Münster`), sauberer BUD-E-Wiki-Eintrag über den Async-Resolver, `qwen_client.py --capabilities` (`text`/`image`/`video`) und öffentlicher Tunnel `/health` 100 % grün.
+
+### 11. System-Prompt- & Logik-Upgrade 2026-12-10 (`performance.py`, `app.py`, `speaker_memory.py`, `identity_resolver.py`)
+- **Diagnose aus echten Live-Chats (`speaker_memory.sqlite3`):**
+  - Alte 6 zusammengefügte Englisch-/Deutsch-Blöcke (inkl. Baby-Roboter-Gelaber, toter Mobile-Avatar-Regeln und *„Keep energy, pitch and pace even“*) bremsten Voice Acting aus (unnötige Belehrung bei Zombiefilm-Schauspielübung) und erzeugten überschwängliches Gerede.
+  - Expressive Takes von Christoph fielen knapp unter `ACCEPT_PROB=0.80` (`p=0.76–0.79`), sodass `UNCERTAIN` + alte Prompt-Regel *„zwei Christophs“* halluzinierten; *„Ich bin doch Alice“* (`1,8 s`) scheiterte knapp an `TIER2_MIN_DUR_S=2.0`; der Resolver speicherte verrauschte `GUEST_xx`-Rollenspiel-Notizen.
+- **Änderungen:**
+  - Einheitlicher, widerspruchsfreier deutscher `SYSTEM`-Prompt in `performance.py`: klug, wach, ohne Kamera-Halluzinationen und ohne hohles Gelaber; emotional lebendiger (leichter amüsiert mit `[amused]`/`[chuckle]`/`[laugh]`, leichter berührt mit `[warm]`/`[sad]`/`[sigh]`); voll offen für Voice Acting & Rollenspiele (sofortiger Einstieg in die Rolle ohne Meta-Belehrung).
+  - `speaker_memory.py`: `ACCEPT_PROB` auf `0.72`, `TIER2_MIN_DUR_S` auf `1.4 s`, keine `GUEST_xx`-Wiki-Notizen mehr; `identity_resolver.py` ignoriert temporäre Rollenspiel-Szenen bei der Langzeit-Speicherung; `SPEAKER_IDENTITY_SYSTEM` in `app.py` verhindert *„zwei Christophs“*-Fehlinterpretationen bei `UNCERTAIN`.
+- **Live-Verifikation (20/20 Unit-Tests + 5/5 Live-Szenarien grün):** Zombiefilm-Schauspiel (`[shout]`/`[sob]`, `0` Fallbacks, keine Belehrung), Drill-Sergeant (`[shout]`, TTFA `962 ms`), trockener Humor (`[amused]`/`[chuckle]`), berührender Moment (`[warm]`/`[pause]`, `0` Fallbacks), Logik-/Kamera-Falle sauber & witzig gelöst.
+- **Nachschärfung gegen Rollenspiel-Meta-Schleifen (`performance.py`, `app.py`, `ears_sidecar.py`):**
+  - Versteckten `previous_style`-Zusatz *„keep ordinary speech gentle and steady“* entfernt; Sampling für Inkling 2 Mini auf `temperature=0.68`, `top_p=0.92`, `top_k=40`, `repeat_penalty=1.12`, `presence_penalty=0.30` erhöht (bricht Selbst-Kopier-Schleifen).
+  - `ears_sidecar.py` unterdrückt banale Baseline-Stimmungen (`Concentration`/`Contemplation`/`Contentment`) und meldet nur echte expressive Emotionen (`z >= 1.45`); `SPEAKER_IDENTITY_SYSTEM` verbietet *„ich hör dich gerade ganz konzentriert/skeptisch“*.
+  - Explizite `FALSCH`/`RICHTIG`-Rollenspielregeln (kein Vorspann, keine Anführungszeichen, kein Nachspann) live in 5-Turn-Replay (Einhorn → glitzeriger → Wutausbruch → hungriger Zombie → noch krasserer Zombie) verifiziert: **5/5 pur in der Rolle, `0` Meta-Marker**.
+
+### 12. Live Multi-Adapter-Merge 2026-12-10: `GP-DPO-6k @ 1.0 + Thorsten-v3 @ 0.5` (`voice_adapter.py`)
+- **Architektur- & Orthogonalitätsprüfung:** Beide nativen Rank-32-Adapter (`gp-dpo-6k-cont-r32-ep1.safetensors`, `mean ||BA|| = 0.391`, und `assets/loras/thorsten-v3-prefix/v3-prefix-epoch-2.safetensors`, `mean ||BA|| = 0.493`) teilen dieselbe `base_revision` (`80973b899d203ecce852298e71ed7a3ecf11ac8d`, 292 Attention-Keys) und sind im Gewichtsraum nahezu orthogonal (**Mean-Cosine `0.0247`**).
+- **Implementierung (`voice_adapter.py`):** Kommagetrennte `path[@scale]`-Syntax mit einmaliger FP32-Akkumulation (`acc.addmm_(b, a, alpha=scale * alpha / rank)`) pro Attention-Layer vor dem Zurückkopieren nach BF16.
+- **Warum `@0.5` statt `@1.0`:** Bei `@1.0` stieg die TTFA fremder Sprecher (`lukas`, `clara`) auf `4,8–6,8 s`. Bei **`@0.5`** bleibt die TTFA für alle Stimmen bei `~1,0 s`, es gibt **keinerlei Thorsten-Bleed** in fremde Stimmen, und Thorsten gewinnt gleichzeitig massiv an Intra- und Cross-Turn-Stabilität.
+- **Live-Verifikation (`/mnt/block-storage/humaneness/consistency-study/live_gp_dpo_6k_plus_thorsten_05/summary.json`):**
+  - `thorsten`: `dur=20,30 s`, `ttfa=993 ms`, `fb=0`, `own=0.641`, **`intra=0.864`** (**+0.106** vs. reinem GP-DPO-6k `0.758`)
+  - `lukas`: `dur=21,00 s`, `ttfa=975 ms`, `fb=0`, `own=0.754`, **`intra=0.849`**, Thorsten-Bleed `0.093`
+  - `clara`: `dur=22,46 s`, `ttfa=1073 ms`, `fb=0`, **`own=0.790`**, **`intra=0.910`**, Thorsten-Bleed `0.007`
+  - `elena`: `dur=21,00 s`, `own=0.732`, `intra=0.757`, Thorsten-Bleed `0.033`
+  - **`check_joins.py` (live Thorsten):** `same_sentence` Median `0.695` (Min `0.586`), `sentence_join` Median `0.648` (Min `0.506`), **`cross_turn = 0.722`** (**+0.121** vs. reinem GP-DPO-6k `0.601`), `0` Fallbacks, `0` unverifizierte Takes.
+  - **Direkte Hörprüfung (`thorsten.wav`, `clara.wav`):** Kristallklar, natürlich, keine Cutoffs, kein Gebrabbel, null Thorsten-Durchschlagen in weibliche Stimmen.
+
+### 13. Active-Speaker Mid-Playback Barge-In & Hintergrundsprecher-Filter 2026-12-10 (`app.py`, `speaker_memory.py`, `static/client.js`)
+- **Funktion:** Während Robby spricht, laufen Whisper-Large-v3-Turbo (`/stop-check`), WeSpeaker (`10–16 ms` CPU) und Echo-Prüfung (`matches_playback`, `playback_echo(probe=True)` + `tts_voice_echo` gegen das gecachte Embedding der aktiven Robby-TTS-Stimme) alle `0,42 s` parallel mit (`_probe_live_barge()`):
+  1. **Aktiver Sprecher fällt ins Wort (ohne „Stopp“):** Sobald ASR + WeSpeaker (`cos >= 0.50`) den aktiven Turn-Sprecher (inkl. seiner eingelernten Prototypen) erkennen, ruft Robby sofort `interrupt()` auf (`command="barge_in"`), **ohne** VAD oder `recent_audio` zu leeren, sendet `speech_start`, wartet auf das Ende des Satzes und übergibt die vollständige Äußerung (inkl. Vorlauf vor dem Stopp) an Nemotron + LLM. Die abgebrochene Teil-Antwort wird als Kontext (`… [unterbrochen]`) in `history` erhalten.
+  2. **Fremder Sprecher während Robby spricht:** Wird sowohl im Live-Watcher als auch in `check_candidate()` (`other_speaker_during_reply`) ignoriert; Robby redet ungestört zu Ende.
+  3. **Stopp-Befehl von beliebiger Person:** *„Stopp“* / *„Stopp Robby“* / *„Robby Stopp“* (inkl. Varianten) wird vor dem Sprecher-Gate geprüft und stoppt Robby sofort für jeden.
+  4. **Während Robby still ist:** Jeder Sprecher (bekannt oder unbekannt) erhält wie gewohnt eine Antwort und wird zum aktiven Sprecher für diese Antwort.
+- **Verifikation:**
+  - **22/22 Unit-Tests grün** (`test_speaker_memory.py`, `test_voice_continuity.py`, `test_tts_completion.py`).
+  - **5/5 Live-E2E-WebSocket-Szenarien bestanden** (`lukas` = aktiver Sprecher, `clara` = Hintergrundsprecher, `thorsten` = Robby-TTS):
+    1. Aktiver Sprecher unterbricht ohne „Stopp“: sofortiger Stopp nach `1476 ms` (während 4,2 s Satz noch lief, `speaker_cos=0.617`), vollständige Transkription nach Satzende + passende Antwort.
+    2. Fremder Sprecher im Hintergrund: `0` Interrupts, `reason="other_speaker_during_reply"`, Robby spricht ungestört zu Ende.
+    3. Fremder Sprecher sagt *„Stopp Robby!“*: sofortiger Stopp (`command="stop"`).
+    4. Fremder Sprecher bei Stille: normal akzeptiert & beantwortet.
+    5. Eigenes TTS-Echo (`thorsten`): `0` Interrupts, sauber als `playback_echo` abgewehrt.
+
+### 14. Authentischeres TTS-Prompting & Anti-Cutoff-Härtung 2026-12-12 (`performance.py`, `chorus.py`, `tts_completion.py`, `speech.py`, `app.py`)
+- **Authentisches TTS- & System-Prompting (`performance.py`):**
+  - Alle 9 `STYLES` in `performance.py` enthalten nun die geerdete Realismus-Regie `AUTHENTIC_BASE` (*„Very genuine, very authentic, with subtle micro-distractions, like a real human person with naturally blending emotions — never theatrical or overacted, unhurried, finishing every word cleanly to the end.“*), inklusive passender, weniger überzogener `LARGE_CFG`-Werte (`amused 1.5`, `angry 2.2`, `shout 2.0`, `relieved/sad/whisper 1.8`, `neutral/warm 1.0`).
+  - `PERSONA` ergänzt eine entsprechende Leitlinie für geerdete, weich ineinander übergehende Emotionen.
+- **Anti-Cutoff-Härtung ohne Qualitätsverlust:**
+  - `estimate_duration()` (`performance.py`): ~12 % großzügigere `[X.XX seconds duration]`-Vorgabe (`0.075 s/Zeichen + 0.58 s` DE) + `sad`/`whisper`-Wortlimit (`20` Wörter) und `max_seconds=seconds + 8.0` in `chorus.py`.
+  - `STOP_TEMPERATURE` (`chorus.py`): von `0.25` auf `0.15` beruhigt (stabilerer Stop-Head bei unveränderter Audio-Temperatur `0.66`/`0.72`).
+  - `_valley_tail_cap()` (`chorus.py`): `scan_start = ordered_end_s + 0.12`, `quiet_run >= 5` (`100 ms` echtes Stille-Tal statt `60 ms` Plosiv-Verschluss), `max_cap = ordered_end_s + 0.70` → kein Abschneiden deutscher Endkonsonanten (`-t`, `-k`, `-p`, `-st`).
+  - `ChorusScorer.selection_key()` bevorzugt bei vorzeitigen Enden den weiter fortgeschrittenen Stream; `tts_completion.py` & `speech.py` reparieren jetzt auch 3–5-Wort-Sätze und ungesendete unverified Takes sauber nach (`max_frames` großzügiger).
+  - `app.py`: LLM `max_tokens` von `280` auf `450` erhöht (keine LLM-Satzabbrüche bei längeren Geschichten/Rollenspielen).
+- **Live-Verifikation (23/23 Unit-Tests + Live-Hörprüfung grün):**
+  - `check_joins.py`: `same_sentence` Median **`0.735`** (Min `0.548`), `sentence_join` Median **`0.645`** (Min `0.517`), **`cross_turn = 0.752`**, `0` Fallbacks, `0` unverifizierte Takes.
+  - 3-Turn-Live-Test (`story_warm` `38,5 s`, `amused_banter` `26,4 s`, `sad_genuine` `17,1 s`): `0` Fallbacks, `0` unverifizierte Takes, 100 % wortgenaue Satzenden und direkte Hörprüfung bestätigt deutlich natürlichere, authentischere, ungehetzte menschliche Lieferung.
+
+### 15. Tempo-Steuerung (`[fast]` / `[slow]` / zügigeres Standardtempo) + alle 40 Emotionen, 15 Sprechstile & 18 Vocal Bursts aus dem 1.7-Manual 2026-12-12 (`assets/large17_recipes.json`, `performance.py`, `voice_context.py`, `chorus.py`, `speech.py`, `app.py`, `serve-llm.sh`)
+- **Empirischer 11-Rezepte-Speed-Sweep auf Large 1.7 + GP-DPO-6k + Thorsten-v3@0.5 (`/mnt/block-storage/humaneness/consistency-study/pace_sweep/`):**
+  - Entscheidendes Ergebnis: Humaneness Voice Large 1.7 folgt `[X.XX seconds duration]` + physischer Tempo-Regie bei `CFG=1.0` (bzw. identischer `[duration]` in Conditional & Neutral Branch) auf ~`0,04 s` genau — **niemals** unterschiedliche Dauern in den beiden CFG-Branches mischen!
+  - Gemessene Dynamik ohne Time-Stretching-Artefakte: `fast` **`4,3–4,7 w/s`** (`26–29 c/s`), lebhaftes neues Standardtempo **`2,6–2,9 w/s`** (`17–20 c/s`, ~35 % zügiger als zuvor), `slow` **`1,4–1,7 w/s`** (`9–10 c/s`) — knapp **3× Tempo-Dynamikumfang** bei voller Verständlichkeit und Stimmidentität.
+- **Vollständiger 1.7-Rezeptkatalog (`assets/large17_recipes.json`):**
+  - Extrahiert aus dem offiziellen 1.7-Manual (`run/manuals/large-recipes.jsonl`): **alle 40 Emotionen**, **alle 15 Sprechstile** (`asmr`, `authoritative`, `cartoon`, `casual`, `conversational`, `dramatic`, `formal`, `monotone`, `narration`, `news`, `playful`, `rant`, `storytelling`, `technical`, `whisper`) und **alle 18 offiziellen Vocal Bursts** (+ `laugh`, `sob`, `pause`), mit LoRA+Referenz-kalibriertem CFG (`1.2–2.3`) und bereinigten Prompts.
+  - Orthogonale Tempo-Tags `[fast]`, `[slow]`, `[normal]` in `STYLE_GRAMMAR`, `PerformanceStream`, `estimate_duration()`, `prompts()`, `coalesce_pieces()`, `LargeVoiceTakes` und `VoiceContext` (kein Prefix-Carryover über Tempowechsel hinweg; `slow` auf max. 12 Wörter/1 Satz pro Take begrenzt).
+- **`robby-llm` Kontext-Upgrade (`serve-llm.sh`):** `--ctx-size 32768 --kv-unified-per-slot 8192` (verdoppelt von `4096`, `19,6 GB` VRAM bleiben frei) → verhindert `400 exceeds context size` bei Live-News/Wetter + längerem Gesprächsverlauf.
+- **Live-Verifikation & direkte Hörprüfung (24/24 Unit-Tests grün):**
+  - `01_normal.wav`: `2,56 w/s` (`17,6 c/s`), `0` Fallbacks, `0` unverifiziert.
+  - `02_fast.wav`: **`4,70 w/s` (`26,0 c/s`)**, `dirs=[('amused','fast',None)]`, `0` Fallbacks, 100 % wortgenau.
+  - `03_slow_v2.wav`: **`1,71 w/s` (`10,4 c/s`)**, `dirs=[('contentment','slow',None)]`, `0` Fallbacks.
+  - `04_unicorn_intox.wav`: automatisch `[intoxicated]` + `[giggle]` gewählt, 100 % in der Rolle.
+  - `05_news_style.wav`: `[news]` + Live-Wetter mit `8192` Kontext fehlerfrei, `0` Fallbacks.
+  - `06_mixed_pace.wav`: nahtloser Tempowechsel mitten in der Antwort (`slow` → `fast`), `0` Fallbacks, direkt abgehört & kristallklar.
+- **Geschwindigkeits-Kontinuität & Standardtempo-Feinabstimmung 2026-12-12 (`performance.py`, `voice_context.py`, `chorus.py`, `speech.py`):**
+  - Konstant-Rate-Duration `estimate_duration()` (`15,0 c/s` DE / `16,2 c/s` EN + nur explizite Komma-/Pausenzuschläge + enge `STYLE_DURATION_MULT` `0.97–1.08`) statt großem Fix-Offset/Step-Funktion → kurze und lange Sätze behalten dieselbe Sprechrate.
+  - `replace_script_durations(..., max_drift=0.12)` in `VoiceContext.remember()` verhindert Drift-Aufschaukeln über aufeinanderfolgende Takes.
+  - **Echtzeit-Sprechraten-Kontinuität in `ChorusScorer` (`chorus.py`):** misst pro Kandidaten-Stream live `measured_cps` direkt aus den ASR-Wort-Timestamps (`0,01 ms` Overhead) und bestraft plötzliche Tempo-Ausreißer (> ±10 %) gegenüber dem Anker aus Zielrate (`55 %`) + vorherigem Take (`45 %`).
+  - **4-Turn-Live-Kontinuitätstest (`5 s` Kurzgruß bis `40 s` Geschichte über 4 Stile):** `2,08–2,40 w/s`, **`mean = 13,52 c/s`, `std = 0,98 c/s`** (`12,2–14,6 c/s`), direkte Hörprüfung von `t2_medium.wav` & `t3_story.wav` bestätigt durchgehend ruhigen, konstanten Sprachfluss ohne Ausreißer.
+
+### 16. Auslagerung aller 6 LoRA-Gewichte nach Hugging Face (`roboteur/*`, privat) & GitHub-Repo-Bereinigung 2026-12-13
+- **Private Hugging-Face-Repos unter `roboteur/` (jeweils mit englischer Model-Card, Basismodell-Link `laion/Humaneness-Voice-Large-1.7` rev `80973b89`, `contract.json`, Eval-JSONs & `voice_adapter.py`):**
+  - `roboteur/humaneness-large17-thorsten-v3-prefix-lora` (`v3-prefix-epoch-2.safetensors`, aktiv live `@0.5`)
+  - `roboteur/humaneness-large17-gp-dpo-pilot-1k-lora` (`gp-dpo-epoch-1.safetensors`)
+  - `roboteur/humaneness-large17-thorsten-v3-joint-dpo-lora` (`v3-joint-dpo-epoch-1.safetensors`)
+  - `roboteur/humaneness-large17-thorsten-v2-dpo-lora` (`dpo-epoch-2.safetensors`)
+  - `roboteur/humaneness-large17-thorsten-v2-sft-lora` (`epoch-4.safetensors`)
+  - `roboteur/humaneness-large17-thorsten-v1-lora` (`epoch-1.safetensors`)
+- **GitHub-Repo-Aufräumung (`roboteur-research/robby-voice-assistant`):**
+  - Alle 6 `.safetensors`-Dateien (~`551 MB`) aus Git-Index und Git-Historie entfernt (lokale Dateien auf dem Host unter `/root/voice-assistant/assets/loras/` bleiben für den Live-Dienst unverändert erhalten!), `.gitignore` blockiert künftige Gewicht-Commits (`*.safetensors`, `*.gguf`, `*.onnx`, `*.pt`, `*.pth`, `*.bin`, `*.ckpt`).
+  - `assets/loras/README.md`, `README.md` und `fetch-models.py` (`--loras`, `--inkling`) verlinken alle Basismodelle & privaten `roboteur/*`-Adapter auf Hugging Face.
+
+### 17. Atmos-augmentiertes Speaker-Enrollment (Hintergrundgeräusch-Robustheit) & Segment-übergreifende Sprechgeschwindigkeits-Kontinuität 2026-12-14 (`speaker_augment.py`, `assets/atmos/*.wav`, `speaker_memory.py`, `identity_resolver.py`, `performance.py`, `voice_context.py`, `chorus.py`, `speech.py`, `app.py`, `static/client.js`)
+- **Atmos-augmentiertes Speaker-Enrollment (`speaker_augment.py`, `assets/atmos/`, `speaker_memory.py`):**
+  - Kuratierte 16-kHz-Hintergrund-Atmos in `assets/atmos/` (`1,25 MB` gesamt): `traffic_street.wav`, `distant_babble.wav` (8 reale entfernte hallige Hintergrundsprecher), `room_office.wav`, `rain_wind.wav`.
+  - Bei jedem manuellen oder automatischen Sprecher-Enrollment (`enroll_reference_audio()`, Tier-2-Promotion in `apply_resolver_proposal()` sowie automatischem Backfill bestehender Legacy-Profile beim nächsten sauberen Turn in `identify()`) erzeugt `generate_augmented_embeddings()` deterministisch **`K_aug = 6`** WeSpeaker-Embeddings (`traffic_street` @ 8 & 4 dB, `distant_babble` @ 8 & 4 dB, `room_office` @ 8 dB, `rain_wind` @ 8 dB; ~`75 ms` CPU) und speichert sie in SQLite (`augmented_prototypes_json`) sowie in der aktiven Barge-In-Struktur (`build_active_speaker()`); die Web-UI zeigt `Atmos-Aug: 6` auf jeder Sprecherkarte.
+  - **Top-2-Noise-Regime-Scoring (`score_against_speaker()`):** Da verschiedene Geräuschumgebungen (Verkehr vs. Stimmengewirr vs. Regen) Embeddings in orthogonale Richtungen verschieben, poolt der Scorer bei `cos_cen >= 0,38` den Mittelwert der besten 2 aus 6 Atmos-Prototypen (fixe Bankgröße `K_aug=6` → null Count-Bias, keine Verwässerung über unpassende Geräuschtypen).
+  - **Empirischer Benchmark auf komplett ungesehenen Geräusch-Atmos (`/mnt/block-storage/humaneness/consistency-study/atmos_test/`):**
+    - 4-Sprecher-Galerie Clean: **`100,0 %` TP**, `0` FP.
+    - 4-Sprecher-Galerie **12 dB SNR**: `56,2 % → 68,8 %` TP, **`0` FP**.
+    - 4-Sprecher-Galerie **8 dB SNR**: **`25,0 % → 56,2 %` TP (+31,2 %!)**, **`0` FP**.
+    - 4-Sprecher-Galerie **6 dB SNR**: **`25,0 % → 43,8 %` TP (+18,8 %!)**, **`0` FP**.
+    - 1-Sprecher + Impostor-Stresstest @ **6 dB SNR**: `50,0 %` TP, **`0/48` (0,0 %) Impostor-Falschakzeptanzen**.
+  - **Live-WebSocket-E2E-Verifikation (`test-atmos-and-segpace`):**
+    - Enrollment `Lukas` → `tier=3`, `augmented_count=6`.
+    - `Lukas + UNSEEN traffic (6 dB)` → **`ACCEPTED`** (`conf=0,959`).
+    - `Lukas + UNSEEN babble (6 dB)` → **`ACCEPTED`** (`conf=0,726`).
+    - `Impostor Clara + UNSEEN babble (6 dB)` → **`UNKNOWN`** (`GUEST_01`, `conf=0,001`).
+- **Segment-übergreifende Sprechgeschwindigkeits-Kontinuität ohne Time-Stretching (`performance.py`, `voice_context.py`, `chorus.py`, `speech.py`, `app.py`):**
+  - **Ursache behoben:** Bisher passte das Vorgängersegment seine `[duration]` im Assistant-Prefix an die tatsächliche Länge an, während das Folgesegment wieder stur mit fixen `15,0 c/s` angefordert wurde — das Modell bekam also explizit einen Tempo-Sprung zwischen den Segmenten vorgegeben. Zudem wurde `measured_cps` im Chorus erst ab `0,75 s` aktiv (zu spät für Block 1) und Segment 3 verlor gelegentlich den Assistant-Prefix (`TOTAL_ASSISTANT_MAX_FRAMES = 225`).
+  - **Lösung:**
+    - `speech.py` & `performance.py`: Für `pace == "normal"` wird die Zielrate jedes Folgesegments adaptiv an das Vorgängersegment gekoppelt (`target_cps_override = clip(0.75 * prev_cps + 0.25 * default_cps, 12.0, 17.2)` DE) und `turn_cps` auch über Turns hinweg als `tts_session_cps` fortgeführt. Bei explizitem `[fast]` oder `[slow]` wird das Override ignoriert (sofortiger Tempowechsel). Zusätzlicher Fix: `min(58.0, max(1.0, seconds))` verhindert `ValueError` bei sehr kurzen `[fast]`-Takes.
+    - `voice_context.py`: `TOTAL_ASSISTANT_MAX_FRAMES` von `225` auf `310` erhöht (kein Cold-Prefix-Abbruch ab Segment 3).
+    - `chorus.py`: `_measured_cps`-Schwelle von `0,75 s` auf `0,40 s` gesenkt (Block-1-Bewertung vor Commit), Anker `0,80 * prev_cps + 0,20 * target_cps`, engere `±6 %`-Totzone und bis zu `0,35` Strafe bei unmotivierten Segment-Brüchen.
+  - **Live-WebSocket- & Hör-Verifikation (`25/25` Unit-Tests grün, `/mnt/block-storage/humaneness/consistency-study/live_segment_pace/`):**
+    - 5-Satz-Erklärung über 3 konsekutive Segmente (`sailing_5sent.wav`, `505` Zeichen / `34,40 s` = `14,68 c/s` gesamt): Satz-für-Satz **`15,28 → 15,41 → 16,83 → 16,55 → 16,35 c/s`** (`std = 0,63 c/s`, max. Nachbar-Sprung `1,42 c/s` = `9 %`), direkte Hörprüfung bestätigt vollkommen ruhigen, nahtlosen Sprachfluss ohne Brüche oder Satzabbrüche.
+    - Explizite `[fast]`-Folgeanfrage (`halse_fast.wav`, `203` Zeichen / `8,64 s` = **`23,50 c/s`**, `+60 %` schneller): sofortiger, sauberer Tempowechsel ohne Abschneiden.
+
+### 18. Systematische Multi-Turn-Hörstudie & finale Tempo-Kalibrierung (`normal` / `[fast]` / `[slow]`) + User-Intent-Pace-Gate 2026-12-22 (`performance.py`, `speech.py`, `chorus.py`, `app.py`, `voice_study/test_voice_continuity.py`)
+- **Ausgangsproblem (durch eigene Hörprüfung einer 6-Turn-Baseline-Konversation unter `/mnt/block-storage/humaneness/consistency-study/pace_tuning/baseline/` bestätigt):**
+  1. **Ungefragtes `[slow]` im normalen Chat:** In Turn 1 (*„grauer Regentag“*) setzte das LLM eigenmächtig `[warm] [slow]` → **`8,81 c/s` (`43,36 s`)**.
+  2. **Negativer Rückkopplungs-Drift (`tts_session_cps`):** `estimate_duration()` addierte `pause_s + margin_s` auf `len/cps`; die dadurch niedrigere Gesamtrate wurde über `tts_session_cps` in den nächsten Turn zurückgespeist und bremste normale Turns systematisch auf **`12,78 → 11,69 → 11,64 c/s`** (`21–26 %` künstliche Stille) herunter.
+  3. **`[fast]` zu extrem:** Turn 4 (*„ein bisschen schneller“*) sprang auf **`23,00 c/s` (`27,67 c/s` aktiv)** — doppelt so schnell wie normal (Werbe-Disclaimer-Hektik); zudem wurde `=` englisch als *„equals“* ausgesprochen.
+  4. **Original-Referenz zum Vergleich:** `assets/thorsten-reference-8s.wav` spricht von Natur aus bei **`16,7 c/s` gesamt (`~17,5 c/s` aktiv)**.
+- **Eingebaute Verbesserungen über 3 abgehörte Iterationen (vollständiges Protokoll in `/mnt/block-storage/humaneness/consistency-study/pace_tuning/STUDY_LOG.md`):**
+  - **Serverseitiges Pace-Intent-Gate (`performance.py` & `app.py`):** `allowed_paces_for_user(text)` + `PerformanceStream(allowed_paces=...)` blockiert spontane `[slow]`/`[fast]`-Tags im normalen Gespräch und gibt sie ausschließlich bei ausdrücklichem Nutzer-Wunsch (schneller/flott/zügig bzw. langsam/gedehnt/Zeitlupe/ASMR/Schlafgeschichte) frei; `DIRECTION` entsprechend verschärft; `=` wird in `normalize_tts_case()` zu „ist gleich“ aufgelöst.
+  - **Kein Turn-übergreifender Abwärts-Drift (`app.py`, `speech.py`, `chorus.py`):** `tts_session_cps` nicht mehr über getrennte Turns vererbt (jeder normale Turn startet sauber beim kalibrierten `default_cps`); innerhalb eines mehrteiligen Turns 50/50-Blending mit engem `±10 %`-Korridor aus aktiver `measured_cps` (Chorus-Anker `60/40`).
+  - **Kalibrierte Tempo-Stufen & End-Margen (`performance.py`):**
+    - `TARGET_CPS`: `normal (16.6 DE / 17.8 EN)`, `fast (19.6 / 21.0)`, `slow (11.2 / 12.2)`.
+    - `margin_s`: `0,20 s` (`normal`), `0,22 s` (`fast`), `0,24 s` (`slow`) — verhindert Wort-Cutoffs bei `[fast]` und Repair-Ruckler; Mid-Sentence-Clause-Split von `175 → 225` Zeichen hochgesetzt.
+    - `"unhurried"` im Normal-Prompt durch flüssigen, natürlichen Gesprächsrhythmus ersetzt; `[fast]`-Prompt von *„VERY FAST rapid-fire zero pauses“* auf energisch-flott & glasklar entschärft.
+  - **Bereinigte `storytelling`- & `conversational`-Rezepte (`performance.py`):** Hörprüfung von Runde 2 entlarvte im Manual-Rezept für `storytelling` *„slightly slower … pregnant pauses … dipping very low“* (`cfg_de=1.68`, `fb=2`). Überschrieben durch lautstärkestabile, flüssige Prompts (`storytelling` in `CALM_STYLES`, `cfg_de=1.35`, `conversational` `cfg_de=1.15`).
+- **Finale Verifikation (Runde 3, 5 Live-Turns komplett abgehört, `148 / 148` Chorus-Blöcke mit `0` Fallbacks, `0` Repairs, `0` unverifizierten Takes; `25/25` Unit-Tests grün):**
+  - `01_story_normal` (`storytelling`, Thorsten, 5 Sätze, `34,78 s`): **`15,44 c/s`** (`2,59 w/s`), `fb=0` — durchgehend warm & hörbuchartig.
+  - `02_fast_check` (`interest/fast`, Thorsten): **`18,68 c/s`** (`2,92 w/s`, `+21 %`), `fb=0` — spritzig, klar verständlich, keine Hektik, kein Cutoff.
+  - `03_back_normal` (`amused/normal`, Thorsten): **`15,64 c/s`** (`2,41 w/s`), `fb=0` — sofort zurück im natürlichen Mittelmaß.
+  - `04_slow_check` (`storytelling/slow`, Thorsten): **`11,14 c/s`** (`1,87 w/s`, `-28 %`), `fb=0` — ruhig & poetisch ohne Lücken.
+  - `05_clara_normal` (`warm/normal`, Clara): **`15,39 c/s`** (`2,36 w/s`), `fb=0` — identisches angenehmes Mittelmaß auch auf Frauenstimme.
+
+### 19. Umstellung des Live-LLMs auf `meta-models/Muse-Glimmer-1.5-30B` (NVFP4) + Überarbeitung der Robby-Persönlichkeit 2026-12-22 (`serve-llm.sh`, `glimmer15_notthink.jinja`, `performance.py`, `app.py`, `live_info.py`, `identity_resolver.py`, `fetch-models.py`)
+- **Diagnose aus echten Live-Chatlogs (`/api/diagnostics`):**
+  - `Inkling-2-Mini` (3,4B aktiv MoE) wiederholte dreimal in 90 s unaufgefordert *„Ich bin Robby, der Schreibtischroboter aus Münster“*, verweigerte bzw. halluzinierte beim deutschen Zungenbrecher *„Fischers Fritz“* (erfand eine Forellen-Geschichte + *„Zahnschmerz“*) und wirkte im freien Gespräch mechanisch.
+- **Benchmark `Muse-Glimmer-1.5-30B-NVFP4` (Meta Superintelligence Labs, 29,6B Dense, Apache 2.0, `/mnt/block-storage/muse-glimmer-1.5-gguf/`) auf unserem bestehenden `llama-server` (`build 12977`, native `muse-glimmer.cpp` + `NVFP4`):**
+  - **Reines NVFP4 vs. DFlash-2 (`n_max=8`):** Reines NVFP4 ohne Drafter war auf deutschsprachigem Chat schneller (**`80,7` vs. `68,0 tok/s`**, `TTFT = 75–105 ms` — fast **2× schneller beim ersten Token** als `Inkling-2-Mini` mit `171 ms`!), startet in `3 s` und lässt **`26,6 GB` VRAM frei** (statt `15,5 GB`). *(Optionaler DFlash-2-Toggle `LLM_DFLASH=1` bleibt in `serve-llm.sh` erhalten; 1.5-Vision-`mmproj` wartet auf `llama.cpp` PR #35153.)*
+  - **Zero-Think-Template (`glimmer15_notthink.jinja`) & Leak-Schutz:** In-Distribution `Reasoning strength: 8` + Prefill `<|start|>assistant to=self<|message|><|eom|><|start|>assistant to=user<|message|>` mit `--skip-chat-parsing`, harten Stop-Tokens `["<|eot|>", "<|eom|>", "<|start|>"]` in `app.py`/`live_info.py`/`identity_resolver.py` und `<|`-Ausschluss in `STYLE_GRAMMAR` → **`0/10`** Thought-Leaks!
+  - **Sampling-Fix (`app.py`):** Altes `repeat_penalty=1.12, presence_penalty=0.30` (Krücke für kleine Modelle) bestrafte deutsche Wortwiederholungen (Zungenbrecher, „drei Minuten“ beim Katzen-Logikrätsel). Umstellung auf `temperature=0.62, top_p=0.95, repeat_penalty=1.0, presence_penalty=0.0` lieferte auf Anhieb perfekte Logik (*„Drei Minuten…“*), fehlerfreie Zungenbrecher und flüssiges Deutsch.
+- **Überarbeitete Persönlichkeit (`PERSONA` in `performance.py`):**
+  - Robby / Schreibtischroboter / Münster explizit als **stilles Hintergrundwissen** markiert (niemals ungefragt aufsagen — nur wenn direkt gefragt); KI-Floskeln („Na klar –“, „Kurz gesagt:“, „Probier es mal selbst“, technische Wörter wie „ASR“) verboten; direkte Kompetenz & Gespräch auf Augenhöhe.
+- **10-Turn-Live-Stresstest & direkte Hörprüfung (`/mnt/block-storage/humaneness/consistency-study/glimmer15_dialogue_v2/`):**
+  - **Ungefragte „Schreibtischroboter/Münster“-Nennungen:** **`0 / 9`** (auf direkte Frage in Turn 7 charmant & kontextbezogen beantwortet).
+  - **Thought/Englisch-Leaks:** **`0 / 10`**.
+  - **Latenz:** `first_token_ms` min **`83 ms`**, Median **`224 ms`** (`first_phrase_ms` `570–950 ms`).
+  - **Audio- & TTS-Qualität über alle 10 Turns:** **`1` Fallback, `0` Repairs, `0` unverifizierte Takes**, konstantes Tempo `14,7–15,9 c/s`; direkte Hörprüfung von `02_fischers_fritz.wav`, `05_butter_vs_honey.wav`, `07_who_are_you.wav` und `09_roleplay_porter.wav` (Nachtportier-Rollenspiel um 3 Uhr morgens im `[rant]`-Stil) bestätigt natürlich-intelligentes Gespräch & herausragendes Voice Acting.

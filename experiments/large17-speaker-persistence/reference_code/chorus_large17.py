@@ -14,7 +14,7 @@ import torchaudio
 from asr_chunk_search import ASRSearchScorer, OrderedSearchCommitter, align_prefix
 from beam_search import ChunkSearch
 from codec_continuity import codec_prefix
-from performance import STYLES
+from performance import CALM_STYLES, STYLES, target_cps_for
 from quality_chunk_search import combine
 from speaker import SpeakerModel
 from streaming_boundaries import BoundaryASR, UnverifiedSpeechError, boundary_tokens, written_suffixes
@@ -23,7 +23,7 @@ from voice_context import ANCHOR_SAMPLES
 SEARCH_STREAMS = 4
 BLOCK_FRAMES = 10
 SAMPLE_RATE = 48000
-STOP_TEMPERATURE = float(os.getenv("ROBBY_CHORUS_STOP_TEMP", "0.25"))
+STOP_TEMPERATURE = float(os.getenv("ROBBY_CHORUS_STOP_TEMP", "0.15"))
 CHORUS_TEMPERATURE = float(os.getenv("ROBBY_CHORUS_TEMP", "0.72"))
 CHORUS_CALM_TEMPERATURE = float(os.getenv("ROBBY_CHORUS_CALM_TEMP", "0.66"))
 LOG = logging.getLogger(__name__)
@@ -31,6 +31,17 @@ LOG = logging.getLogger(__name__)
 
 class ChorusCancelled(Exception):
     """The listening WebSocket interrupted an in-progress search."""
+
+
+def _measured_cps(spans):
+    """Estimate speaking rate in chars/sec across ASR-aligned word timestamps (active from Block 1 >= 0.40s)."""
+    if not spans or len(spans) < 2:
+        return None
+    span_s = float(spans[-1]["end"]) - float(spans[0]["start"])
+    if span_s < 0.40:
+        return None
+    chars = sum(len(w["word"]) for w in spans) + max(0, len(spans) - 1)
+    return chars / span_s
 
 
 def _rms_db(sig):
@@ -240,29 +251,53 @@ def speaker_wer_reward(row, similarity):
 class SpeakerQuality:
     def __init__(self, reference):
         self.speaker = SpeakerModel()
-        wave, rate = sf.read(reference, dtype="float32", always_2d=True)
-        anchor = torch.from_numpy(wave[:15 * rate].mean(axis=1))
-        self.reference = self.speaker.embed(torchaudio.functional.resample(anchor, rate, 16000).numpy())
+        self._ref_cache = {}
+        self.reference = self.reference_embedding(reference)
+
+    def reference_embedding(self, reference=None):
+        if reference is None:
+            return self.reference
+        key = Path(reference).resolve()
+        if key not in self._ref_cache:
+            wave, rate = sf.read(reference, dtype="float32", always_2d=True)
+            anchor = torch.from_numpy(wave[:15 * rate].mean(axis=1))
+            self._ref_cache[key] = self.speaker.embed(
+                torchaudio.functional.resample(anchor, rate, 16000).numpy()
+            )
+        return self._ref_cache[key]
 
     def embedding(self, audio):
         if len(audio) < 3200 or float(audio.square().mean()) <= 1e-8:
             return None
         return self.speaker.embed(audio.numpy())
 
-    def identity(self, audio):
+    def identity(self, audio, reference_path=None):
+        ref = self.reference_embedding(reference_path)
         vectors = [self.embedding(wave) for wave in audio]
-        return [float(vector @ self.reference) if vector is not None else -1. for vector in vectors]
+        return [float(vector @ ref) if vector is not None else -1. for vector in vectors]
 
     def score(self, audio, style, rows, anchor=None, weight=0., *,
-              first_anchor=None, session_anchor=None, prev_db=None, prev_cent=None, prev_f0=None, same_style=True):
+              first_anchor=None, session_anchor=None, prev_db=None, prev_cent=None, prev_f0=None,
+              same_style=True, reference_path=None, target_cps=None, prev_cps=None):
+        ref = self.reference_embedding(reference_path)
         vectors = [self.embedding(wave) for wave in audio]
         scored = []
+        anchor_cps = None
+        has_prev_segment = target_cps is not None and prev_cps is not None
+        if has_prev_segment:
+            # Blend Segment k's active cadence with target_cps (60/40) so adjacent segments stay
+            # locked smoothly without locking in a slow outlier.
+            anchor_cps = 0.60 * float(prev_cps) + 0.40 * float(target_cps)
+        elif target_cps is not None:
+            anchor_cps = float(target_cps)
+        elif prev_cps is not None:
+            anchor_cps = float(prev_cps)
         if same_style:
             w_ref, w_prev, w_first, w_sess = 0.25, 0.40, 0.20, 0.15
         else:
             w_ref, w_prev, w_first, w_sess = 0.45, 0.15, 0.20, 0.20
         for row, vector, wave in zip(rows, vectors, audio, strict=True):
-            similarity = float(vector @ self.reference) if vector is not None else -1.
+            similarity = float(vector @ ref) if vector is not None else -1.
             result = speaker_wer_reward(row, similarity)
             if vector is not None and (anchor is not None or first_anchor is not None or session_anchor is not None):
                 parts = [(w_ref, result["speaker_score"])]
@@ -283,6 +318,17 @@ class SpeakerQuality:
             else:
                 voice_score = result["speaker_score"]
             penalty = 0.0
+            if anchor_cps is not None:
+                cur_cps = _measured_cps(row.get("timestamps"))
+                if cur_cps is not None:
+                    result["measured_cps"] = round(cur_cps, 2)
+                    rel_err = abs(cur_cps - anchor_cps) / max(anchor_cps, 1.0)
+                    if has_prev_segment:
+                        # Tighter cross-segment guard (+/-6% free zone, up to 0.35 penalty) to prevent sudden speed jumps.
+                        penalty += min(0.35, max(0.0, (rel_err - 0.06) * 0.90))
+                    else:
+                        # Opening segment or explicit [fast]/[slow] switch: +/-10% natural micro-variation free zone.
+                        penalty += min(0.24, max(0.0, (rel_err - 0.10) * 0.55))
             if same_style and len(wave) >= 6400:
                 w_np = wave.numpy()
                 if prev_db is not None:
@@ -329,7 +375,7 @@ class VoiceQuality(SpeakerQuality):
         return self.model.encode_text(batch["input_ids"].to(self.device), batch["attention_mask"].to(self.device))
 
     @torch.inference_mode()
-    def score(self, audio, style, rows, anchor=None, weight=0., **_):
+    def score(self, audio, style, rows, anchor=None, weight=0., *, reference_path=None, **_):
         batch = torch.nn.utils.rnn.pad_sequence(audio, batch_first=True).to(self.device)
         embedded = self.model.encode_waveform(batch, sample_rate=16000).float()
         if style not in self.targets:
@@ -337,7 +383,7 @@ class VoiceQuality(SpeakerQuality):
             self.targets[style] = F.normalize(self.text_vectors([f"{general} {cue}"])[0] - self.center, dim=0)
         clap = (F.normalize(embedded - self.center, dim=-1) @ self.targets[style]).cpu().tolist()
         return [combine(row, direction, speaker)
-                for row, direction, speaker in zip(rows, clap, self.identity(audio), strict=True)]
+                for row, direction, speaker in zip(rows, clap, self.identity(audio, reference_path=reference_path), strict=True)]
 
 
 class ChorusBoundaryASR(BoundaryASR):
@@ -349,8 +395,8 @@ class ChorusBoundaryASR(BoundaryASR):
 
 def _valley_tail_cap(pending, cursor, ordered_end_s, full_end):
     """Keep full final consonant/reverb decay, but trim any post-EOS extra speech burst after a quiet valley."""
-    max_cap = min(full_end, int((ordered_end_s + 0.55) * SAMPLE_RATE))
-    scan_start = max(cursor, int((ordered_end_s + 0.10) * SAMPLE_RATE))
+    max_cap = min(full_end, int((ordered_end_s + 0.70) * SAMPLE_RATE))
+    scan_start = max(cursor, int((ordered_end_s + 0.12) * SAMPLE_RATE))
     if max_cap <= scan_start + 1920:
         return max_cap
     rel_start = scan_start - cursor
@@ -366,11 +412,11 @@ def _valley_tail_cap(pending, cursor, ordered_end_s, full_end):
     for idx, val in enumerate(rms):
         if val < 0.018:
             quiet_run += 1
-            if quiet_run >= 3 and valley_frame is None:
+            if quiet_run >= 5 and valley_frame is None:
                 valley_frame = idx
         else:
             if valley_frame is not None and val > 0.055:
-                # A new vocal burst started after a real silence valley past the last target word.
+                # A new vocal burst started after a real >=100ms silence valley past the last target word.
                 return scan_start + valley_frame * frame
             if valley_frame is None:
                 quiet_run = 0
@@ -428,16 +474,22 @@ class ChorusScorer(ASRSearchScorer):
         # 3. Among valid live candidates, rank PRIMARILY by voice/continuity reward
         #    (not raw word speed, which previously favored rushed, brighter wrong-timbre candidates).
         incomplete_term = (not row["complete"] and row["terminal"])
+        incomplete_progress = -row["ordered_words"] if incomplete_term else 0
         bad_wer = row["prefix_wer"] > (0.28 if row.get("expressive") else 0.18)
         stalled = row["ordered_words"] == 0 and row["sec"] >= 2.2
-        return (incomplete_term, bad_wer, stalled, -row["reward"], row["prefix_wer"], -row["ordered_words"])
+        return (incomplete_term, bad_wer, stalled, incomplete_progress, -row["reward"], row["prefix_wer"], -row["ordered_words"])
 
-    def __init__(self, quality, text, style, check, previous=None, first_anchor=None, session_anchor=None):
+    def __init__(self, quality, text, style, check, previous=None, first_anchor=None, session_anchor=None,
+                 reference_path=None, pace="normal", target_cps=None, prev_cps=None):
         # The existing boundary reader uses the loopback Photon batch endpoint.
         super().__init__(None, check)
         self.reader = ChorusBoundaryASR(None)
         self.quality = quality
         self.style = style
+        self.pace = pace
+        self.target_cps = target_cps
+        self.prev_cps = prev_cps
+        self.reference_path = reference_path
         self.anchor = None
         self.first_anchor = None
         self.session_anchor = None
@@ -466,7 +518,7 @@ class ChorusScorer(ASRSearchScorer):
         self.suffixes = written_suffixes(text)
 
     def ordered_score(self, text, stable, samples, is_final):
-        expressive = self.style in {"shout", "angry", "whisper", "sad"}
+        expressive = self.style not in CALM_STYLES or self.pace == "fast"
         result = aligned_progress(text, stable, is_final, expressive=expressive)
         result["expressive"] = expressive
         return result
@@ -481,7 +533,8 @@ class ChorusScorer(ASRSearchScorer):
             audio, self.style, rows, self.anchor, self.anchor_weight,
             first_anchor=self.first_anchor, session_anchor=self.session_anchor,
             prev_db=self.prev_db, prev_cent=self.prev_cent, prev_f0=self.prev_f0,
-            same_style=self.same_style,
+            same_style=self.same_style, reference_path=self.reference_path,
+            target_cps=self.target_cps, prev_cps=self.prev_cps,
         )
         elapsed = time.perf_counter() - started
         self.last_timing.update(quality_seconds=elapsed, total_seconds=self.last_timing["asr_seconds"] + elapsed)
@@ -519,10 +572,17 @@ class Chorus:
         previous = spec.get("speaker_anchor") if self.reward_mode == "speaker_wer" else None
         first_anchor = spec.get("first_anchor") if self.reward_mode == "speaker_wer" else None
         session_anchor = spec.get("session_anchor") if self.reward_mode == "speaker_wer" else None
-        scorer = ChorusScorer(self.quality, spec["text"], piece.style, check, previous, first_anchor, session_anchor)
+        pace = getattr(piece, "pace", "normal")
+        lang = spec.get("language", "de")
+        target_cps = target_cps_for(lang, pace)
+        prev_cps = spec.get("prev_cps")
+        scorer = ChorusScorer(
+            self.quality, spec["text"], piece.style, check, previous, first_anchor, session_anchor,
+            reference_path=reference, pace=pace, target_cps=target_cps, prev_cps=prev_cps,
+        )
         committer = SmoothOrderedCommitter(emit, spec["text"], check)
         report = None
-        temp = CHORUS_CALM_TEMPERATURE if piece.style in {"neutral", "warm"} and not piece.effect else CHORUS_TEMPERATURE
+        temp = CHORUS_CALM_TEMPERATURE if piece.style in CALM_STYLES and pace == "normal" and not piece.effect else CHORUS_TEMPERATURE
 
         # Stabilize the binary stop head inside Chorus to prevent random premature mid-sentence EOS.
         orig_frame = engine.fast.frame
@@ -535,7 +595,7 @@ class Chorus:
             with codec_prefix(spec.get("codec_prefix")):
                 _, report = ChunkSearch(engine, scorer).generate(
                     spec, n=SEARCH_STREAMS, beam_width=1, chunk_frames=BLOCK_FRAMES,
-                    max_seconds=seconds + 6.0, guidance=guidance, temperature=temp, seed=seed,
+                    max_seconds=seconds + 8.0, guidance=guidance, temperature=temp, seed=seed,
                     reference_path=reference, on_commit=committer.feed, check_cancel=check,
                     semantic_graph=True, codec_graph=True,
                 )
@@ -559,6 +619,9 @@ class Chorus:
             report["emitted_codes"] = engine.last_codes[0][:end].clone() if end > 0 else None
             report["anchor_audio"] = np.concatenate(emitted)[-ANCHOR_SAMPLES:]
             report["join_ranked"] = any("join_similarity" in row for item in report["timeline"] for row in item["scores"])
+            final_cps = _measured_cps((report.get("final_search_score") or {}).get("timestamps"))
+            if final_cps is not None:
+                report["measured_cps"] = final_cps
         if committer.report["end_verified"] and report is not None:
             return "", report
         # Preserve a confirmed opening if ASR loses the tail. Only the exact
