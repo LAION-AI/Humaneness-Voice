@@ -14,6 +14,7 @@ from hv18_streaming import (
     HV18InputChunker,
     MOSS_N_VQ,
     build_streaming_prefix_13,
+    dynamic_general_for,
     format_hv18_burst,
     general_header_for,
     inline_cue_for,
@@ -137,6 +138,48 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertIn("slow", general_header_for("storytelling", "slow"))
         self.assertTrue(inline_cue_for("intoxicated"))
         self.assertTrue(inline_cue_for("triumph"))
+
+    def test_dynamic_general_and_varied_inline_cues_prevent_emotion_decay(self):
+        # Calm styles stay Mode 4 empty GENERAL="" at normal pace
+        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0), "")
+        self.assertEqual(dynamic_general_for("neutral", "normal", refresh_index=2), "")
+        # Expressive emotions get rotating vivid GENERAL headers across SW rebuilds
+        g0 = dynamic_general_for("angry", "normal", refresh_index=0)
+        g1 = dynamic_general_for("angry", "normal", refresh_index=1)
+        g2 = dynamic_general_for("angry", "normal", refresh_index=2)
+        self.assertTrue(g0 and g1 and g2)
+        self.assertEqual(len({g0, g1, g2}), 3)
+        # Consecutive chunks of an angry monologue get fresh varied inline cues every chunk
+        chunker = HV18InputChunker(allowed_paces={"normal"})
+        text = "[angry] " + " ".join(f"Das ist schon der {i}. verdammte Fehler heute!" for i in range(1, 7))
+        out = list(chunker.feed(text, final=True))
+        self.assertEqual(len(out), 6)
+        cues = [c.rendered_text.split(")", 1)[0] for c in out]
+        self.assertGreaterEqual(len(set(cues)), 4)
+
+    def test_extreme_paces_and_formal_slurred_styles(self):
+        from performance import allowed_paces_for_user
+        self.assertIn("very_fast", allowed_paces_for_user("Rede bitte extrem schnell, so schnell du kannst!"))
+        self.assertIn("very_slow", allowed_paces_for_user("Bitte sprich sehr langsam in Zeitlupe."))
+        self.assertEqual(allowed_paces_for_user("Erzähl mir etwas über den Herbst."), frozenset({"normal"}))
+
+        c_vf = HV18InputChunker(allowed_paces={"normal", "fast", "very_fast"})
+        out_vf = list(c_vf.feed("[playful] [very_fast] Achtung, jetzt geht es im absoluten Eiltempo los!", final=True))
+        self.assertEqual(out_vf[0].pace, "very_fast")
+        self.assertIn("extremely fast", out_vf[0].rendered_text)
+
+        c_vs = HV18InputChunker(allowed_paces={"normal", "slow", "very_slow"})
+        out_vs = list(c_vs.feed("[storytelling] [very_slow] Ganz ruhig und langsam Wort für Wort.", final=True))
+        self.assertEqual(out_vs[0].pace, "very_slow")
+        self.assertIn("extremely slowly", out_vs[0].rendered_text)
+        self.assertIn("seconds duration", out_vs[0].rendered_text)
+
+        c_sl = HV18InputChunker(allowed_paces={"normal"})
+        out_sl = list(c_sl.feed("[slurred] Boah ey, ich bin so verdammt müde heute.", final=True))
+        self.assertEqual(out_sl[0].style, "slurred")
+        self.assertIn("slurred", out_sl[0].rendered_text)
+        self.assertTrue(dynamic_general_for("slurred", "normal"))
+        self.assertTrue(dynamic_general_for("formal", "normal"))
 
 
 if __name__ == "__main__":

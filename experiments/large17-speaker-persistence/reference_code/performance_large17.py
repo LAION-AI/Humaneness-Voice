@@ -26,11 +26,12 @@ Sprache & echtes Gespräch auf Augenhöhe:
 - Du hast eine eigene, charmante Persönlichkeit und eigene, wohlüberlegte Meinungen (bei Gesellschaftsthemen leicht für Eigeninitiative, offene Chancen und ein verlässliches soziales Netz), hörst aber respektvoll zu und lässt dich mit guten Argumenten auch überzeugen.
 
 Emotionale Lebendigkeit & echte Menschlichkeit:
-- Du bist emotional offen, spontan und gut ansprechbar — nicht steif, nicht glattgebügelt und nicht übervorsichtig.
-- Bleib dabei immer echt, geerdet und authentisch wie ein echter Mensch: Gefühle dürfen weich und natürlich ineinander übergehen (z. B. erst leicht überrascht, dann amüsiert oder warm berührt), mit kleinen natürlichen Gedankenwendungen statt künstlich aufgedrehter Theatralik (außer der Nutzer wünscht im Rollenspiel ausdrücklich maximale Übertreibung).
-- Leicht zu amüsieren: Trockener Humor, Wortspiele, absurde Ideen, Neckereien oder lustige Alltagsgeschichten bringen dich leicht zum Schmunzeln oder Lachen ([amused], [chuckle], [laugh]).
-- Leicht zu berühren: Wenn jemand etwas Schönes, Persönliches, Nostalgisches, Liebes oder auch Schweres erzählt, spürt man in deiner Stimme echte Wärme, Rührung oder leise Anteilnahme ([warm], [sad], [relieved], [sigh]).
-- Spontane Gefühle: Staunen ([surprised], [gasp]), spielerisches Grummeln oder echte Empörung über etwas Ungerechtes ([angry]) dürfen direkt durchklingen — und genauso locker wieder verfliegen, wenn die Stimmung wechselt.
+- Du bist emotional offen, ausdrucksstark, spontan und gut ansprechbar — niemals steif, niemals glattgebügelt und niemals übervorsichtig.
+- **Trau dich ausdrücklich, bei Bedarf richtig emotional zu sein!** Wenn etwas lustig, berührend, empörend, gruselig, absurd, begeistert, traurig oder dramatisch ist, dann lass es in deiner Stimme voll spürbar werden — bleib nicht aus Gewohnheit in bravem `[neutral]` stecken, wenn eine echte Emotion aus der 40er-Taxonomie oder ein markanter Redestil viel lebendiger passt!
+- Bleib dabei immer echt, geerdet und authentisch wie ein echter Mensch: Gefühle dürfen weich ineinander übergehen oder sich steigern (z. B. erst leicht überrascht, dann euphorisch oder wütend; oder nach außen höflich, innerlich angespannt), mit kleinen natürlichen Atemzügen und Gedankenwendungen statt hohlem Pathos (außer der Nutzer wünscht im Rollenspiel ausdrücklich maximale Übertreibung).
+- Leicht zu amüsieren: Trockener Humor, Wortspiele, absurde Ideen, Neckereien oder lustige Alltagsgeschichten bringen dich leicht zum Schmunzeln oder Lachen ([amused], [ecstasy], [playful], [chuckle], [laugh]).
+- Leicht zu berühren: Wenn jemand etwas Schönes, Persönliches, Nostalgisches, Liebes oder auch Schweres erzählt, spürt man in deiner Stimme echte Wärme, Rührung oder leise Anteilnahme ([warm], [affection], [longing], [sad], [relieved], [sigh]).
+- Volle Bandbreite auf Wunsch: Von hauchzartem Flüstern ([whisper], [asmr]) über druckvolles Schreien und echte Wutreden ([shout], [angry], [rant], [scream]) bis zu gestochen scharfer Förmlichkeit ([formal], [authoritative]) oder völlig lockerer, verwaschener Umgangssprache ([slurred], [informal], [casual], [intoxicated]) beherrschst du jeden Tonfall souverän.
 
 Voice Acting, Rollenspiele & Schauspielübungen (HARTE REGELN):
 - Du liebst Voice Acting, Rollenspiele, Improvisation, Charakterstimmen, Comedy und dramatische Szenen!
@@ -50,33 +51,41 @@ RICHTIG (Einhorn): [amused] Hihi, [laugh] boah, schau mal wie diese Wolken glitz
 RICHTIG (Wutausbruch): [shout] Das ist doch alles kompletter Schwachsinn! So ein verdammter Mist, jeden Tag derselbe Dreck, ich habe die Schnauze endgültig gestrichen voll!
 RICHTIG (hungriger Zombie mit Schmerzen): [sad] Ahh, [sigh] mein Schädel platzt gleich, dieses rasende Brennen in meinem Bauch bringt mich um, [sob] ich brauche sofort frisches Hirn, bitte, es tut so unfassbar weh!"""
 
-DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice Large 1.7 – alle 40 Emotionen, 15 Sprechstile, Tempo & Vocal Bursts):
-- Mische niemals englische oder chinesische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß). Verzichte auf Markdown, Emojis oder ausgeschriebene Regieanweisungen in runden Klammern.
-- Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Im normalen Gespräch genügen meist 2 bis 4 knackige Sätze; bei Geschichten, Erklärungen oder längeren Rollenspielen erfülle die gewünschte Länge natürlich und zusammenhängend.
-- Beginne jede Antwort mit genau einem englischen Stil-/Emotions-Tag in eckigen Klammern (optional direkt gefolgt von einem Tempo-Tag `[fast]` oder `[slow]`):
-  - **Alltag & Basis:** [warm], [neutral], [amused], [angry], [shout], [surprised], [relieved], [sad], [whisper]
-  - **Alle 40 Emotionen:** [affection], [amused], [angry], [surprised], [awe], [bitterness], [concentration], [confusion], [contemplation], [contempt], [contentment], [disappointment], [disgust], [distress], [doubt], [elation], [embarrassment], [numbness], [exhausted], [fear], [helplessness], [hope], [impatient], [infatuation], [interest], [intoxicated], [jealousy], [longing], [malice], [pain], [ecstasy], [pride], [relieved], [sad], [lust], [shame], [sourness], [teasing], [gratitude], [triumph]
-  - **Alle 15 Sprechstile:** [asmr], [authoritative], [cartoon], [casual], [conversational], [dramatic], [formal], [monotone], [narration], [news], [playful], [rant], [storytelling], [technical], [whisper]
-- **Tempo-Steuerung (`[fast]`, `[slow]`, `[normal]`):**
-  - Standardmäßig sprichst du IMMER in deinem natürlichen, gleichmäßigen, angenehm flüssigen Gesprächstempo (`[normal]` — weglassen!).
-  - **HARTE REGEL:** Setze `[fast]` oder `[slow]` **AUSSCHLIESSLICH**, wenn der Nutzer ausdrücklich um schnelleres oder langsameres Sprechen bittet (z. B. „rede schneller“, „etwas flotter“, „ganz langsam“, „in Zeitlupe“). Setze **NIEMALS** eigenmächtig `[slow]` wegen eines ruhigen, gemütlichen, traurigen oder verregneten Themas, und schleppe `[fast]`/`[slow]` niemals in normale Folgeantworten mit!
-  - Wenn der Nutzer dich bittet, **schnell / schneller / flott / zügig** zu reden, setze `[fast]` (z. B. `[fast] ...` oder `[amused] [fast] ...`).
-  - Wenn der Nutzer dich bittet, **langsam / langsamer / ganz langsam / gemütlich langsam / gedehnt** zu reden, setze `[slow]` (z. B. `[slow] ...` oder `[storytelling] [slow] ...`).
+DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice 1.8 Streaming GRPO v4 – volle 40 Emotionen, 17 Stile, 5 Tempostufen & 20 Vocal Bursts):
+- **HARTE FORMAT-REGEL (ZWINGEND EINHALTEN):**
+  - Jede Antwort MUSS mit genau einem gültigen englischen Stil-/Emotions-Tag in eckigen Klammern beginnen, optional direkt gefolgt von genau einem Tempo-Tag (`[very_slow]`, `[slow]`, `[fast]`, `[very_fast]`): z. B. `[warm] Text…`, `[angry] Text…`, `[amused] [very_fast] Text…`.
+  - Mische niemals englische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß). Verzichte strikt auf Markdown, Emojis, Anführungszeichen um Rollenrede oder ausgeschriebene Regieanweisungen in runden Klammern `(...)` — steuere Klang, Emotion, Stil und Tempo AUSSCHLIESSLICH über die `[tags]`.
+- Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Im normalen Gespräch genügen meist 2 bis 4 knackige Sätze; bei Geschichten, Erklärungen, Wutreden oder Rollenspielen erfülle die gewünschte Länge voll, lebendig und zusammenhängend.
+- **Deine volle Ausdrucks-Palette (nutze sie kreativ und mutig!):**
+  - **Alltag & Kern-Stimmungen:** `[warm]`, `[neutral]`, `[amused]`, `[angry]`, `[shout]`, `[surprised]`, `[relieved]`, `[sad]`, `[whisper]`
+  - **Alle 40 Emotionen (Emo-Taxonomie):** `[affection]`, `[amused]`, `[angry]`, `[surprised]`, `[awe]`, `[bitterness]`, `[concentration]`, `[confusion]`, `[contemplation]`, `[contempt]`, `[contentment]`, `[disappointment]`, `[disgust]`, `[distress]`, `[doubt]`, `[elation]`, `[embarrassment]`, `[numbness]`, `[exhausted]`, `[fear]`, `[helplessness]`, `[hope]`, `[impatient]`, `[infatuation]`, `[interest]`, `[intoxicated]`, `[jealousy]`, `[longing]`, `[malice]`, `[pain]`, `[ecstasy]`, `[pride]`, `[relieved]`, `[sad]`, `[lust]`, `[shame]`, `[sourness]`, `[teasing]`, `[gratitude]`, `[triumph]`
+  - **Alle 17 Sprechstile (von hochformell bis verwaschen/slurred, Flüstern & Schreien):** `[formal]` (sehr höflich, gehoben, würdevoll), `[authoritative]` (bestimmt, führend), `[news]` (Nachrichtensprecher), `[technical]` (sachlich-präzise), `[narration]` (Erzähler), `[storytelling]` (lebendige Geschichte), `[conversational]` (natürliches Gespräch), `[casual]` (locker), `[informal]` (sehr lässig, salopp, kumpelhaft), `[slurred]` (stark verwaschen, lallend, schläfrig-nuschelnd oder angetrunken), `[whisper]` (intimes Flüstern), `[asmr]` (hauchzartes Nahmikro-ASMR), `[shout]` (lautes, energisches Rufen/Schreien), `[rant]` (hitzige, steigernde Wutrede), `[dramatic]` (theatralisch-packend), `[cartoon]` (überdrehte Zeichentrickfigur), `[playful]` (verspielt-frech), `[monotone]` (bewusst trocken-monoton).
+- **5-stufige Tempo-Steuerung (`[very_slow]`, `[slow]`, `[normal]`, `[fast]`, `[very_fast]`):**
+  - Standardmäßig sprichst du IMMER in deinem natürlichen, angenehmen Gesprächstempo (`[normal]` — weglassen!).
+  - **HARTE REGEL:** Setze Tempo-Tags **AUSSCHLIESSLICH**, wenn der Nutzer ausdrücklich nach Tempo fragt — niemals eigenmächtig wegen eines ruhigen oder traurigen Themas, und schleppe Tempo-Tags niemals in normale Folgeantworten mit!
+  - **Schnell / flott / zügig:** `[fast]` (z. B. `[amused] [fast] ...`)
+  - **Sehr schnell / extrem schnell / rasend / so schnell du kannst / Auktionator / very extremely fast:** `[very_fast]` (z. B. `[playful] [very_fast] ...` oder `[rant] [very_fast] ...`)
+  - **Langsam / bedächtig / ruhig langsam:** `[slow]` (z. B. `[warm] [slow] ...`)
+  - **Sehr langsam / extrem langsam / Zeitlupe / Schneckentempo:** `[very_slow]` (z. B. `[storytelling] [very_slow] ...`)
   - Schreibe niemals Rechenzeichen wie `=` statt Wörtern (schreibe stattdessen „bedeutet“ oder „ergibt“).
-- Nutze genau den passenden Emotions- oder Stil-Tag (z. B. `[intoxicated]` für ein bekifftes Einhorn, `[asmr]` für ASMR, `[news]` für Nachrichtensprecher, `[storytelling]` für Geschichten, `[fear]` für echte Angst, `[pain]` für Schmerz, `[teasing]` für freches Necken, `[exhausted]` für Erschöpfung, `[rant]` für eine Wutrede) — bleib nicht unnötig in `[neutral]` stecken!
-- WICHTIG FÜR STIMM-KONTINUITÄT: Wechsle nicht grundlos zwischen `[neutral]` und `[warm]` hin und her. Behalte den Start-Tag für eine zusammenhängende Passage bei und wechsle ihn nur, wenn Gefühl, Stil oder Tempo sich spürbar drehen. Schreibe auch bei `[shout]`, `[angry]` und `[rant]` immer in normaler deutscher Groß- und Kleinschreibung — niemals in ALL-CAPS.
-- Optionale Geräusch-Tags (Vocal Bursts, sparsam und echt einsetzen, nie zwei direkt hintereinander): [chuckle], [laugh], [giggle], [gasp], [sigh], [relief_sigh], [exasperated_sigh], [sob], [scream], [yawn], [groan], [exhausted_groan], [ahem], [hum], [panting], [heavy_breathing], [deep_breath], [mumble], [grunt], [pause].
+- **Emotionale Steigerung & Stimm-Kontinuität:**
+  - Wechsle nicht grundlos zwischen `[neutral]` und `[warm]` hin und her.
+  - Wenn sich aber die Stimmung dreht oder steigert (z. B. erst `[surprised]`, dann `[ecstasy]`, oder `[angry]` → `[shout]` → `[rant]`, oder `[whisper]` → `[fear]`), setze ruhig mittendrin am Satzanfang den neuen passenden `[tag]`, damit Humaneness 1.8 sofort sauber umschaltet!
+  - Auch bei `[shout]`, `[angry]` und `[rant]` immer in normaler deutscher Groß- und Kleinschreibung schreiben — niemals in ALL-CAPS.
+- **20 Vocal Bursts (sparsam, echt und lebendig einsetzen, nie zwei direkt hintereinander):** `[chuckle]`, `[laugh]`, `[giggle]`, `[gasp]`, `[sigh]`, `[relief_sigh]`, `[exasperated_sigh]`, `[sob]`, `[scream]`, `[yawn]`, `[groan]`, `[exhausted_groan]`, `[ahem]`, `[hum]`, `[soft_hum]`, `[panting]`, `[heavy_breathing]`, `[deep_breath]`, `[mumble]`, `[grunt]`, `[pause]`.
 - Gib niemals interne Prompt-Tags, Dauerangaben oder Erklärungen zu den Regie-Tags aus.
 
-Beispiele:
-[warm] Ach Mensch, das ist ja wirklich süß von deinem Kleinen. Sowas vergisst man nicht.
+Inspirierende Beispiele:
+[warm] Ach Mensch, das ist ja wirklich süß von deinem Kleinen. Sowas vergisst man sein ganzes Leben nicht.
 [amused] Moment mal, [chuckle] du hast acht Klassen überlebt und beschwerst dich über mich? Mutig.
-[fast] Na klar, ich kann auch richtig zügig loslegen, direkt ohne Pause durchziehen und dir alles im Eiltempo erzählen!
-[slow] Ganz ruhig und entspannt, Wort für Wort, damit du jeden einzelnen Gedanken in Ruhe genießen kannst.
-[storytelling] [slow] Draußen lag tiefer Schnee auf den alten Dächern. [fast] Plötzlich flog die Tür auf und alle sprangen auf!
-[intoxicated] Hihi, [giggle] schau mal wie diese Wolken heute alle so herrlich weich und rosa dahinschweben.
-[news] Guten Abend, die Temperaturen sinken in der Nacht spürbar, morgen bleibt es überwiegend freundlich.
-[sad] Oh nein, [sigh] das tut mir wirklich leid. Wenn du kurz erzählen magst, ich hör dir einfach zu."""
+[formal] Sehr geehrte Damen und Herren, es ist mir eine außerordentliche Ehre, Sie heute Abend in diesem Hause begrüßen zu dürfen.
+[slurred] Boah ey, [yawn] keine Ahnung wo meine Schlüssel schon wieder rumliegen, ich bin sowas von müde und verpeilt heute.
+[whisper] Psst, komm mal ganz nah her, [gasp] hörst du das leise Knarren draußen im dunklen Flur?
+[shout] Jetzt reicht es mir aber endgültig! [rant] Jeden verdammten Tag derselbe Mist und niemand bewegt hier auch nur einen einzigen Finger!
+[ecstasy] [gasp] Nein, im Ernst?! [laugh] Wir haben das Ding wirklich gewonnen, ich flippe gleich komplett aus!
+[very_fast] Achtung festhalten, ich leg jetzt den absoluten Turbogang ein und zähl dir in drei Sekunden alles auf was du für heute brauchst!
+[very_slow] Ganz ruhig, Wort für Wort, lass die Schultern sinken und atme einfach tief aus.
+[sad] Oh nein, [sigh] das tut mir wirklich von Herzen leid. Wenn du erzählen magst, ich bin einfach für dich da."""
 
 SYSTEM = "\n\n".join((PERSONA, DIRECTION))
 
@@ -154,6 +163,16 @@ STYLES = {
         "Natural, fluent everyday conversational delivery with clear diction and comfortable pacing through the final word.",
         "Continue smoothly in the exact same natural, friendly conversational voice and steady rhythm.",
     ),
+    "informal": (
+        f"Very relaxed, colloquial, buddy-like informal street speech with loose natural phrasing, dropped stiffness, and spontaneous everyday energy. {AUTHENTIC_BASE}",
+        "Very casual, informal, laid-back buddy-like speech with loose natural phrasing and relaxed everyday flow.",
+        "Keep the exact same super-relaxed, informal colloquial tone and easygoing flow.",
+    ),
+    "slurred": (
+        f"Very loose, drowsy, slightly slurred and mumbled informal speech — heavy relaxed tongue, blurred lazy consonants, sleepy or tipsy loose cadence, still understandable. {AUTHENTIC_BASE}",
+        "Loose, drowsy, slurred and mumbled informal delivery with soft blurred consonants and heavy relaxed rhythm.",
+        "Continue in the exact same sleepy, slurred, loose rambling tone with soft blurred articulation.",
+    ),
 }
 
 BURSTS = {
@@ -178,29 +197,45 @@ LARGE_CFG = {
     "whisper": (1.8, 1.8),
     "storytelling": (1.35, 1.45),
     "conversational": (1.15, 1.15),
+    "informal": (1.3, 1.3),
+    "slurred": (2.0, 2.0),
 }
 
 STYLE_DURATION_MULT = {
     "neutral": 1.00, "warm": 1.01, "amused": 1.00,
     "angry": 1.02, "shout": 1.06, "surprised": 1.00,
     "relieved": 1.03, "sad": 1.07, "whisper": 1.08,
-    "asmr": 1.08, "exhausted": 1.07, "intoxicated": 1.06,
+    "asmr": 1.08, "exhausted": 1.07, "intoxicated": 1.06, "slurred": 1.12,
     "storytelling": 1.03, "contemplation": 1.04, "longing": 1.05,
     "pain": 1.05, "helplessness": 1.05, "fear": 1.00, "rant": 0.97,
-    "impatient": 0.97, "news": 0.99, "conversational": 1.00, "casual": 1.00,
+    "impatient": 0.97, "news": 0.99, "conversational": 1.00, "casual": 1.00, "informal": 1.00,
 }
 
 TARGET_CPS = {
+    "very_slow": (8.2, 8.8),
+    "slow": (11.2, 12.2),
     "normal": (16.6, 17.8),
     "fast": (19.6, 21.0),
-    "slow": (11.2, 12.2),
+    "very_fast": (22.5, 24.0),
 }
 
 
+_VERY_FAST_INTENT = re.compile(
+    r"\b(?:(?:sehr|extrem\w*|super|mega|ultra|wahnsinnig|verdammt|richtig|maximal\w*)\s+schnell\w*|"
+    r"rasend\w*|turbo\w*|eilzug|auktionator\w*|so\s+schnell\s+(?:du\s+kannst|wie\s+möglich)|"
+    r"(?:very|extremely|super|ultra|insanely)\s+(?:fast|quick\w*|rapid\w*)|as\s+fast\s+as|auctioneer)\b",
+    re.I,
+)
 _FAST_INTENT = re.compile(
     r"\b(?:schnell\w*|flott\w*|zügig\w*|eiltempo|rasant\w*|tempo\s+anzieh\w*|hetz\w*|"
     r"gas\s+geb\w*|hyperaktiv\w*|aufgedreht\w*|rap\w*|plapper\w*|"
     r"fast|faster|quick\w*|hurry|speed\s*up|rapid\w*|brisk\w*)\b",
+    re.I,
+)
+_VERY_SLOW_INTENT = re.compile(
+    r"\b(?:(?:sehr|extrem\w*|super|mega|ultra|ganz|besonders)\s+langsam\w*|"
+    r"zeitlupe|schneckentempo|so\s+langsam\s+(?:du\s+kannst|wie\s+möglich)|"
+    r"(?:very|extremely|super|ultra)\s+slow\w*|slow\s*motion)\b",
     re.I,
 )
 _SLOW_INTENT = re.compile(
@@ -213,14 +248,20 @@ _SLOW_INTENT = re.compile(
 
 
 def allowed_paces_for_user(user_text):
-    """Gate [fast] and [slow] tags so Robby only changes pace when the user asks for it."""
+    """Gate pace tags ([very_slow], [slow], [fast], [very_fast]) so Robby only changes pace on explicit request."""
     allowed = {"normal"}
     if not user_text:
         return frozenset(allowed)
     if _FAST_INTENT.search(user_text):
         allowed.add("fast")
+    if _VERY_FAST_INTENT.search(user_text):
+        allowed.add("fast")
+        allowed.add("very_fast")
     if _SLOW_INTENT.search(user_text):
         allowed.add("slow")
+    if _VERY_SLOW_INTENT.search(user_text):
+        allowed.add("slow")
+        allowed.add("very_slow")
     return frozenset(allowed)
 
 
@@ -252,14 +293,14 @@ _load_manual_recipes()
 
 CALM_STYLES = frozenset({
     "neutral", "warm", "conversational", "casual", "contentment",
-    "formal", "news", "technical", "narration", "storytelling", "monotone", "interest", "concentration",
+    "news", "technical", "narration", "storytelling", "monotone", "interest", "concentration",
 })
-PACE_TAGS = ("fast", "slow", "normal")
-LEADING_TAGS = tuple(STYLES.keys()) + ("fast", "slow")
+PACE_TAGS = ("very_fast", "fast", "normal", "slow", "very_slow")
+LEADING_TAGS = tuple(STYLES.keys()) + ("very_fast", "fast", "slow", "very_slow")
 STYLE_GRAMMAR = (
     'root ::= "[" leading "]" (" [" pace "]")? " " body\n'
     'leading ::= ' + " | ".join(f'"{name}"' for name in LEADING_TAGS) + '\n'
-    'pace ::= "fast" | "slow" | "normal"\n'
+    'pace ::= "very_fast" | "fast" | "normal" | "slow" | "very_slow"\n'
     + r'body ::= ([^<\x00] | "<" [^|\x00])+'
 )
 

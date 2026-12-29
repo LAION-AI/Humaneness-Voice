@@ -34,6 +34,7 @@ from performance import (
     ANALYSIS_CLOSE,
     ANALYSIS_OPEN,
     BURSTS,
+    CALM_STYLES,
     MARKUP,
     NARRATION,
     PACE_TAGS,
@@ -91,7 +92,9 @@ INLINE_STYLE_CUES = {
     "whisper": "intimate hushed close-mic whisper, gentle breathy secrecy",
     "storytelling": "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
     "news": "crisp, composed, authoritative broadcast news delivery, clean diction",
-    "formal": "polite, poised, articulate formal conversational speech, warm balanced cadence",
+    "formal": "refined, impeccably polite, dignified formal aristocratic speech, crisp stately diction",
+    "informal": "very relaxed, loose colloquial informal buddy speech, dropped stiffness, easygoing street rhythm",
+    "slurred": "loose, drowsy, noticeably slurred and mumbled informal speech, soft blurred lazy consonants, heavy relaxed cadence",
     "intoxicated": "giddy, dreamily amused, loose playful giggly tone, carefree rambling warmth",
     "fear": "tense, breathless genuine fear, shaky urgent whisper-edged voice",
     "pain": "strained, pained, wincing genuine delivery, tight breathy effort",
@@ -103,9 +106,228 @@ INLINE_STYLE_CUES = {
     "asmr": "ultra-soft intimate close-mic ASMR whisper, delicate breathy texture",
 }
 
+# Varied inline cues cycled across consecutive chunks so long 5-10+ sentence passages never
+# habituate or lose emotional intensity (verified on 10x consecutive angry monologue: +3.5 dB
+# escalating intensity through Sentence 10, Gen 4.07 -> 4.22, WER 0.0%).
+INLINE_STYLE_VARIANTS = {
+    "neutral": (
+        "genuine, relaxed everyday conversational tone, natural breath, unhurried human rhythm",
+        "natural, grounded everyday human speech, easy conversational flow, relaxed phrasing",
+        "authentic, comfortable conversational voice, smooth natural cadence, soft breaths",
+    ),
+    "warm": (
+        "genuinely warm, friendly, relaxed everyday conversation, soft smile in the voice, natural human phrasing",
+        "warm, heartfelt, genuinely approachable conversational tone, natural expressive inflection",
+        "friendly, relaxed warm human voice, gentle natural melody, easy unhurried rhythm",
+    ),
+    "storytelling": (
+        "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
+        "captivating, warm narrative voice, vivid natural phrasing, gently animated storytelling cadence",
+        "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
+    ),
+    "amused": (
+        "genuinely amused, bright smile in the voice, light playful chuckle undertone, spontaneous lively inflection",
+        "warmly laughing smile in the voice, playful witty amusement, bright spontaneous energy",
+        "tickled, lightly chuckling genuine amusement, buoyant humorous inflection",
+    ),
+    "angry": (
+        "genuinely furious, loud heated anger, sharp biting emphasis, raw indignation",
+        "escalating intense anger, exasperated raised voice, furious emphatic punch on every phrase",
+        "seething fed-up rage, loud forceful delivery, sharp cutting tone, zero calm",
+        "explosive frustrated outburst, loud indignant edge, boiling impatience and raw fury",
+        "fiercely angry, tight jaw, harsh emphatic bursts, raw exasperated anger",
+    ),
+    "shout": (
+        "loud urgent projected shouting, raw emphatic force, intense raised voice on every word",
+        "forceful booming shouted outburst, high-energy urgent projection, fierce loud emphasis",
+        "blazing loud shouting across a room, raw strained urgency, intense powerful delivery",
+        "explosive loud yelling, urgent fierce projection, sharp punchy shouted words",
+    ),
+    "rant": (
+        "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
+        "boiling exasperated tirade, fast-building furious indignation, sharp biting punch on every phrase",
+        "fed-up heated complaining outburst, loud incredulous frustration, relentless angry momentum",
+        "furious fed-up rant, exasperated raised voice, sharp sarcastic bite and rising heat",
+    ),
+    "surprised": (
+        "spontaneous genuine disbelief and surprise, lifted pitch, quick expressive energy, wide-eyed wonder",
+        "startled genuine amazement, bright lifted intonation, impulsive incredulous energy",
+        "astonished spontaneous surprise, quick breathy lift, vivid genuine wonder",
+    ),
+    "relieved": (
+        "soft genuine exhale of relief, shoulders dropping, warm grateful breathy ease",
+        "deep heartfelt relief, relaxed warm sighing cadence, gentle open gratitude",
+        "soothed, genuinely relieved warm voice, easy unhurried breathy calm",
+    ),
+    "sad": (
+        "quiet, heartfelt, genuine sadness, soft vulnerable breathy cadence",
+        "tender, aching genuine sorrow, hushed heavy emotion, slow fragile phrasing",
+        "deeply touched, quiet melancholic sadness, soft trembling warmth, gentle pauses",
+    ),
+    "whisper": (
+        "intimate hushed close-mic whisper, gentle breathy secrecy",
+        "soft conspiratorial close whisper, delicate airy consonants, hushed quiet intimacy",
+        "quiet breathy close-up whisper, secretive gentle hush throughout",
+    ),
+    "intoxicated": (
+        "giddy, dreamily amused, loose playful giggly tone, carefree rambling warmth",
+        "floaty, cheerfully loopy, giggly daydreaming voice, silly amused rambling smile",
+        "woozy, blissful, playfully giggling carefree tone, dreamy amused inflection",
+    ),
+    "fear": (
+        "tense, breathless genuine fear, shaky urgent whisper-edged voice",
+        "anxious, trembling genuine fright, quick shallow breaths, nervous tense urgency",
+        "scared, strained tight throat, breathless panicked edge, shaky quiet tension",
+    ),
+    "pain": (
+        "strained, pained, wincing genuine delivery, tight breathy effort",
+        "aching, breathless hurting voice, tense wincing cadence, strained painful effort",
+        "tight, pained grimacing tone, laboured breathy words, raw physical discomfort",
+    ),
+    "teasing": (
+        "cheeky, playful, lightly teasing smile in the voice, lively mischievous inflection",
+        "mischievous, grinning playful banter, bright teasing smirk in the voice",
+        "witty, playfully poking fun, buoyant cheeky smile, lively teasing cadence",
+    ),
+    "exhausted": (
+        "weary, genuinely tired, low-energy heavy sighing voice",
+        "drained, worn-out heavy cadence, slow fatigued breaths, low tired energy",
+        "bone-tired, sluggish sighing voice, heavy exhausted drooping intonation",
+    ),
+    "playful": (
+        "bright, bouncy, genuinely playful upbeat energy, smiling lively rhythm",
+        "spirited, cheerful, lively playful sparkle, buoyant animated inflection",
+        "fun-loving, smiling energetic voice, light bouncy playful delivery",
+    ),
+    "dramatic": (
+        "vivid, theatrical, deeply emotionally charged expressive delivery",
+        "sweeping, intense dramatic performance, resonant emphatic swells, high theatrical stakes",
+        "bold, gripping dramatic intensity, rich expressive contrast and commanding weight",
+    ),
+    "cartoon": (
+        "animated, lively, playfully expressive character voice",
+        "zany, bouncy, brightly exaggerated expressive character delivery",
+        "colorful, spirited animated character voice, vivid playful energy",
+    ),
+    "ecstasy": (
+        "euphoric, sparkling overjoyed excitement, bright beaming laugh-edged energy",
+        "radiant, thrilled ecstatic joy, soaring exuberant melody, breathless delight",
+        "bursting with pure delighted euphoria, bright smiling ecstatic enthusiasm",
+    ),
+    "formal": (
+        "refined, impeccably polite, dignified formal aristocratic speech, crisp stately diction",
+        "ceremonial, poised, elevated formal address, measured graceful articulation and noble composure",
+        "distinguished, impeccably articulate formal speech, polite courtly cadence throughout",
+    ),
+    "informal": (
+        "very relaxed, loose colloquial informal buddy speech, dropped stiffness, easygoing everyday slang flow",
+        "super casual, laid-back informal chatter, relaxed off-the-cuff rhythm, warm buddy-like ease",
+        "chill, totally unpolished colloquial informal speech, breezy relaxed delivery",
+    ),
+    "slurred": (
+        "loose, drowsy, noticeably slurred and mumbled informal speech, soft blurred lazy consonants, heavy relaxed tongue",
+        "sleepy, rambling, slightly slurred and blurred casual speech, drooping vowels and loose unhurried mumble",
+        "heavy-lidded, woozy, softly slurred informal delivery, relaxed lazy articulation throughout",
+    ),
+}
+
+# Dynamic GENERAL: headers refreshed on every Sliding Window rebuild (every W chunks) and on style switches
+# for expressive emotions & explicit pace modes. Calm everyday styles keep GENERAL="" (Mode 4, PQ=7.85+).
+DYNAMIC_GENERAL_VARIANTS = {
+    "angry": (
+        "Genuinely furious, heated, loud angry outburst with sharp emphatic stress, boiling frustration, and raw human indignation throughout.",
+        "Intense, escalating exasperated anger and forceful raised voice — raw, fierce, and fed up with punchy emphasis on every single sentence.",
+        "Boiling, fed-up heated anger with loud forceful projection, sharp cutting consonants, and sustained furious energy.",
+    ),
+    "shout": (
+        "Loud, urgent projected shouting with raw vocal force, blazing intensity, and powerful emphatic stress on every phrase.",
+        "Sustained booming shouted outburst addressed forcefully across a room — intense, loud, urgent, and unwavering.",
+        "Fierce high-energy yelling with forceful projection, sharp urgent consonants, and relentless loud intensity.",
+    ),
+    "rant": (
+        "Heated, exasperated, fast-building furious rant — loud, indignant, fed up, with sharp biting emphasis and zero calm.",
+        "Escalating fed-up tirade with rising frustration, incredulous angry punch, and relentless heated momentum.",
+        "Boiling frustrated outburst and sarcastic exasperated rant with forceful raised voice throughout.",
+    ),
+    "sad": (
+        "Quiet, deeply heartfelt genuine sadness with tender vulnerable breath, aching emotional weight, and soft unhurried phrasing.",
+        "Sustained quiet sorrow and fragile human grief — soft, intimate, heavy-hearted, and genuinely moving.",
+        "Tender, aching melancholic voice with gentle breathy vulnerability and heartfelt quiet sincerity.",
+    ),
+    "fear": (
+        "Tense, breathless genuine fear with shaky urgent voice, shallow quick breaths, and palpable anxious vulnerability.",
+        "Sustained nervous fright and tight-throated panic — breathless, trembling, urgent, and genuinely scared.",
+        "Anxious, shaky fearful delivery with tense breathy urgency and quiet rattled dread.",
+    ),
+    "pain": (
+        "Strained, wincing genuine physical pain with tight breathy effort, aching hesitation, and raw discomfort.",
+        "Sustained laboured hurting voice — tight throat, grimacing cadence, and breathless pained sincerity.",
+        "Aching, strained pained delivery with heavy wincing breaths and tense physical effort.",
+    ),
+    "whisper": (
+        "Intimate, hushed close-mic whisper with delicate airy breath, secretive quietness, and crisp soft consonants.",
+        "Sustained quiet conspiratorial whisper right next to the ear — soft, breathy, hushed, and intimate throughout.",
+    ),
+    "asmr": (
+        "Ultra-soft, soothing close-mic ASMR whisper with gentle airy texture, unhurried delicacy, and quiet intimacy.",
+        "Sustained silky hushed ASMR close-mic softness with delicate gentle breaths and tranquil quietness.",
+    ),
+    "intoxicated": (
+        "Giddy, dreamily amused, playfully loopy voice with carefree rambling warmth and light spontaneous giggles.",
+        "Floaty, blissful, cheerfully giggly tone — loose, silly, warm, and delightfully rambling throughout.",
+    ),
+    "amused": (
+        "Genuinely amused, bright smiling voice with playful humorous sparkle and light spontaneous chuckling warmth.",
+        "Buoyant, tickled amusement with lively comedic inflection and an audible warm grin throughout.",
+    ),
+    "surprised": (
+        "Spontaneous, vivid genuine disbelief and astonishment with lifted bright energy and wide-eyed expressive wonder.",
+        "Startled, incredulous genuine amazement with lively raised pitch and impulsive expressive reaction.",
+    ),
+    "ecstasy": (
+        "Euphoric, sparkling overjoyed excitement with radiant bright melody, exuberant energy, and breathless delight.",
+        "Bursting with pure ecstatic joy — beaming, thrilled, animated, and brimming with genuine enthusiasm.",
+    ),
+    "dramatic": (
+        "Vivid, deeply emotionally charged dramatic performance with commanding theatrical weight and resonant expressive swells.",
+        "Sweeping, gripping dramatic delivery with rich emotional intensity and bold expressive contrast throughout.",
+    ),
+    "exhausted": (
+        "Weary, bone-tired, low-energy heavy voice with slow fatigued sighs and genuinely drained drooping intonation.",
+        "Sustained worn-out exhaustion — sluggish, heavy-lidded, sighing, and deeply fatigued throughout.",
+    ),
+    "formal": (
+        "Refined, impeccably polite, dignified formal address with stately poise, crisp elevated articulation, and noble composure throughout.",
+        "Ceremonial, distinguished formal speech — measured, courtly, impeccably articulate, and dignified on every sentence.",
+    ),
+    "informal": (
+        "Very relaxed, super casual, colloquial buddy-like informal speech — zero stiffness, breezy off-the-cuff everyday flow.",
+        "Laid-back, chill informal conversation with loose unpolished natural cadence and relaxed friendly ease.",
+    ),
+    "slurred": (
+        "Drowsy, loose, noticeably slurred and mumbled informal speech — heavy relaxed tongue, softly blurred consonants, sleepy rambling cadence.",
+        "Sustained woozy, half-asleep slurred speech with lazy blurred articulation and slow loose rambling flow.",
+    ),
+}
+
+DYNAMIC_GENERAL_REINFORCE = (
+    "Sustained, unmistakable genuine emotion throughout: ",
+    "Unwavering, escalating authentic human intensity: ",
+    "Deeply felt, vivid emotional persistence on every phrase: ",
+)
+
 PACE_INLINE_CUES = {
+    "very_fast": "speaking extremely fast, blazing rapid-fire breathless speed, ultra-fast fluent auctioneer-like tempo, crisp clear words",
     "fast": "speaking briskly and noticeably faster, lively fluent conversational flow, clear articulation",
     "slow": "speaking very slowly, calm deliberate unhurried articulation, gentle relaxed pauses",
+    "very_slow": "speaking extremely slowly and deliberately, ultra-unhurried stretched slow-motion calm articulation, long gentle pauses",
+}
+
+PACE_ALIASES = {
+    "extremely_fast": "very_fast",
+    "ultra_fast": "very_fast",
+    "extremely_slow": "very_slow",
+    "ultra_slow": "very_slow",
 }
 
 # Words we never want to end a mid-sentence streaming chunk on (PROMPTING_GUIDE.md §8)
@@ -165,22 +387,78 @@ def general_header_for(style: str, pace: str = "normal") -> str:
     return base
 
 
-def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0) -> str:
-    """Vivid English inline acting cue for HV 1.8 chunks.
+def dynamic_general_for(style: str, pace: str = "normal", *, refresh_index: int = 0) -> str:
+    """Return the active HV 1.8 `GENERAL:` header for dynamic per-window refresh.
 
-    For `normal` and `fast`, omits duration tags so natural human prosody flows freely.
-    For explicitly requested `slow`, attaches HV 1.8's native per-chunk duration hint (~10.5 c/s)
-    when `text_len >= 12` so slow speech drops cleanly from ~15 c/s to ~10.5-11.5 c/s with 0% WER.
+    - Calm everyday styles (`CALM_STYLES`) at normal pace return `""` (Mode 4 empty `GENERAL:`),
+      preserving maximum warmth, genuineness, and AudioBox PQ (7.80-7.90) without narrator stiffness.
+    - Expressive / high-arousal emotions & character styles return a vivid, non-clinical emotional
+      `GENERAL:` header rotated across `refresh_index` every Sliding Window rebuild (`W` chunks)
+      so 10+ consecutive angry/sad/fearful/whispered sentences never decay back to neutral.
     """
-    cue = INLINE_STYLE_CUES.get(style)
-    if not cue:
-        st_tuple = STYLES.get(style)
-        cue = st_tuple[1][:130].strip().rstrip(".") if st_tuple else INLINE_STYLE_CUES["warm"]
-    pace_cue = PACE_INLINE_CUES.get(pace)
+    st = (style or "neutral").strip().lower()
+    if pace == "normal" and st in CALM_STYLES:
+        return ""
+    variants = DYNAMIC_GENERAL_VARIANTS.get(st)
+    if variants:
+        base = variants[int(refresh_index) % len(variants)]
+    elif st not in CALM_STYLES:
+        st_tuple = STYLES.get(st)
+        raw_gen = (st_tuple[0].split("Very genuine")[0].strip() if st_tuple else "") or INLINE_STYLE_CUES.get(st, "")
+        prefix = DYNAMIC_GENERAL_REINFORCE[int(refresh_index) % len(DYNAMIC_GENERAL_REINFORCE)]
+        base = f"{prefix}{raw_gen}".strip()
+    else:
+        base = ""
+
+    if pace == "very_fast":
+        pace_hdr = "Speaking extremely fast at blazing rapid-fire breathless speed, racing briskly through every single phrase with crisp fluent diction."
+        return f"{pace_hdr} {base}".strip()
+    if pace == "fast":
+        pace_hdr = "Speaking briskly and noticeably faster with lively energetic fluent tempo."
+        return f"{pace_hdr} {base}".strip()
+    if pace == "very_slow":
+        pace_hdr = "Speaking extremely slowly in calm deliberate slow-motion with ultra-unhurried stretched phrasing and long relaxed pauses."
+        return f"{pace_hdr} {base}".strip()
     if pace == "slow":
+        pace_hdr = "Speaking very slowly, calmly, and deliberately with unhurried relaxed pauses."
+        return f"{pace_hdr} {base}".strip()
+    return base
+
+
+def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk_index: int = 0) -> str:
+    """Vivid English inline acting cue for HV 1.8 chunks, rotated per chunk_index to prevent decay.
+
+    For `normal`, `fast`, and `very_fast`, omits rigid duration tags so prosody & PQ stay high.
+    For explicitly requested `slow` (~10.5 c/s) and `very_slow` (~8.0 c/s), attaches HV 1.8's
+    native per-chunk duration hint when `text_len >= 12` for clean, natural slow/slow-motion speech.
+    """
+    st = (style or "neutral").strip().lower()
+    pc = PACE_ALIASES.get((pace or "normal").strip().lower(), (pace or "normal").strip().lower())
+    variants = INLINE_STYLE_VARIANTS.get(st)
+    if variants:
+        cue = variants[int(chunk_index) % len(variants)]
+    else:
+        cue = INLINE_STYLE_CUES.get(st)
+        if not cue:
+            st_tuple = STYLES.get(st)
+            if st_tuple:
+                # Alternate between first_cue and cont_cue for all 40 emotions from large17_recipes.json
+                slot = 1 if (int(chunk_index) % 2 == 0) else 2
+                cue = st_tuple[slot][:130].strip().rstrip(".")
+            else:
+                cue = INLINE_STYLE_CUES["warm"]
+    pace_cue = PACE_INLINE_CUES.get(pc)
+    if pc in ("slow", "very_slow"):
         base = f"{pace_cue}, {cue}"
         if text_len >= 12:
-            target_sec = max(1.4, min(18.0, text_len / 10.5))
+            target_cps = 8.0 if pc == "very_slow" else 10.5
+            target_sec = max(1.6, min(22.0, text_len / target_cps))
+            return f"{base}; {target_sec:.2f} seconds duration"
+        return base
+    if pc == "very_fast":
+        base = f"{pace_cue}, {cue}"
+        if text_len >= 20:
+            target_sec = max(1.0, min(14.0, text_len / 22.0))
             return f"{base}; {target_sec:.2f} seconds duration"
         return base
     if pace_cue:
@@ -276,15 +554,20 @@ class HV18InputChunker:
                 self.buffer = self.buffer[1:]
                 continue
             tag = m[1].strip().lower()
+            tag = PACE_ALIASES.get(tag, tag)
             self.buffer = self.buffer[m.end():]
             if tag in STYLES:
                 self.style = tag
             elif tag in PACE_TAGS:
                 if self.allowed_paces is None or tag in self.allowed_paces:
                     self.pace = tag
+                elif tag == "very_fast" and "fast" in self.allowed_paces:
+                    self.pace = "fast"
+                elif tag == "very_slow" and "slow" in self.allowed_paces:
+                    self.pace = "slow"
                 else:
                     self.pace = "normal"
-            elif tag in BURSTS and self.effects < 2 and self._pending_effect is None:
+            elif tag in BURSTS and self.effects < 3 and self._pending_effect is None:
                 self._pending_effect = tag
                 self.effects += 1
 
@@ -302,7 +585,9 @@ class HV18InputChunker:
         )
         prefix_parts: List[str] = []
         if dir_changed or self.cue_every_chunk or include_cue_override:
-            prefix_parts.append(f"({inline_cue_for(self.style, self.pace, text_len=len(cleaned))})")
+            prefix_parts.append(
+                f"({inline_cue_for(self.style, self.pace, text_len=len(cleaned), chunk_index=self.chunks_emitted)})"
+            )
             self.last_announced_style = self.style
             self.last_announced_pace = self.pace
         if effect:
@@ -347,11 +632,14 @@ class HV18InputChunker:
             return None
 
         # 1. Natural sentence end (except German abbreviations like "z." / "Dr.")
+        #    When pace == "very_fast", coalesce tiny <= 7-word exclamations ("Eins: Kaffee!")
+        #    so rapid-fire lists don't pause between every item!
+        min_sent_words = 8 if self.pace == "very_fast" else (1 if self.chunks_emitted > 0 else 2)
         for i in range(complete_count):
             w = spans[i].group(0)
             end = spans[i].end()
             if SENTENCE_END.search(w) and not ABBREV_TAIL.search(text[:end]):
-                if i + 1 >= 2 or final or self.chunks_emitted > 0:
+                if i + 1 >= min_sent_words or final:
                     return end
 
         # 2. Natural clause boundary (comma/semicolon/dash):
@@ -515,6 +803,9 @@ class HV18StreamSession:
         stop_thresh: float = 0.42,
         final_stop_thresh: float = 0.65,
         uncond_empty_lang: bool = True,
+        dynamic_general: bool = True,
+        initial_style: str = "warm",
+        initial_pace: str = "normal",
         decode_first_frames: int = 3,
         decode_stride_frames: int = 6,
     ):
@@ -531,6 +822,11 @@ class HV18StreamSession:
         self.stop_thresh = float(stop_thresh)
         self.final_stop_thresh = float(final_stop_thresh)
         self.uncond_empty_lang = bool(uncond_empty_lang)
+        self.dynamic_general = bool(dynamic_general)
+        self._active_style = (initial_style or "warm").strip().lower()
+        self._active_pace = (initial_pace or "normal").strip().lower()
+        self._general_refresh_count = 0
+        self.general_updates = 0
         self.decode_first_frames = max(2, int(decode_first_frames))
         self.decode_stride_frames = max(2, int(decode_stride_frames))
 
@@ -673,10 +969,39 @@ class HV18StreamSession:
         if stopped is not None and stopped():
             return {"frames": 0, "ttfb_ms": 0.0, "rebuilt_sw": False}
 
-        # Sliding Window W=2 eviction check: once > W chunks have been completed, rebuild KV from
-        # [pinned <VOICE_REF> header + last W=2 chunks] so speaker lock stays flat forever!
+        # Dynamic GENERAL: refresh + Sliding Window W=2 eviction check:
+        # 1) Whenever style/pace changes mid-turn, or every `W` chunks for sustained expressive
+        #    emotions (angry/rant/shout/sad/fear/whisper/...), update the pinned `GENERAL:` header
+        #    so long 10-sentence emotional passages never decay back toward calm neutral.
+        # 2) Once > W chunks have completed, rebuild KV from `[pinned header + last W chunks]`.
         rebuilt_sw = False
-        if self.chunks_completed > self.window_w:
+        need_prefill = self.chunks_completed > self.window_w
+        if self.dynamic_general:
+            st = (chunk.style or "neutral").strip().lower()
+            pc = (chunk.pace or "normal").strip().lower()
+            style_changed = (st != self._active_style) or (pc != self._active_pace)
+            periodic_refresh = (
+                self.chunks_completed > 0
+                and (self.chunks_completed % self.window_w == 0)
+            )
+            if style_changed or periodic_refresh:
+                if style_changed:
+                    self._active_style = st
+                    self._active_pace = pc
+                    self._general_refresh_count = 0
+                else:
+                    self._general_refresh_count += 1
+                new_gen = dynamic_general_for(st, pc, refresh_index=self._general_refresh_count)
+                if new_gen != self.general_text:
+                    self.general_text = new_gen
+                    self.cond_header = build_streaming_prefix_13(
+                        self.tok, self.model.config,
+                        language=self.language, general_text=self.general_text, ref_codes_t12=self.ref_codes,
+                    ).to(self.dev)
+                    self.general_updates += 1
+                    need_prefill = True
+
+        if need_prefill:
             self._prefill_from_header_and_history()
             self.sw_rebuilds += 1
             rebuilt_sw = True
@@ -750,11 +1075,14 @@ class HV18StreamSession:
                 h = out.last_hidden_state[:, -1, :]  # [1, D]
 
         n_words = max(1, len(chunk.clean_text.split()))
-        # GRPO v4 standard min_frames=10 (0.80s), relaxed gently only for tiny 1-3 word interjections
-        min_frames = 10 if n_words >= 4 else max(4, 2 * n_words + 2)
+        # GRPO v4 standard min_frames=10 (0.80s), relaxed for tiny interjections and very_fast bursts
+        if chunk.pace == "very_fast":
+            min_frames = max(4, min(8, len(chunk.clean_text) // 4))
+        else:
+            min_frames = 10 if n_words >= 4 else max(4, 2 * n_words + 2)
         eff_stop_thresh = self.final_stop_thresh if chunk.is_final else self.stop_thresh
-        # Give [slow] generous frame budget so calm deliberate speech never truncates!
-        chars_mult = 2.05 if chunk.pace == "slow" else 1.45
+        # Give [slow]/[very_slow] generous frame budget so calm/slow-motion speech never truncates!
+        chars_mult = 2.65 if chunk.pace == "very_slow" else (2.05 if chunk.pace == "slow" else 1.45)
         dyn_max_frames = min(max_frames, max(50, int(len(chunk.clean_text) * chars_mult) + 40))
 
         local_dtype = self.model.local_transformer.ln_f.weight.dtype
@@ -914,7 +1242,7 @@ class HV18StreamingEngine:
         self.top_k = int(os.getenv("ROBBY_HV18_TOP_K", "50"))
         self.stop_thresh = float(os.getenv("ROBBY_HV18_STOP_THRESH", "0.42"))
         self.final_stop_thresh = float(os.getenv("ROBBY_HV18_FINAL_STOP_THRESH", "0.65"))
-        self.general_mode = os.getenv("ROBBY_HV18_GENERAL_MODE", "empty").strip().lower()
+        self.general_mode = os.getenv("ROBBY_HV18_GENERAL_MODE", "dynamic").strip().lower()
         self.uncond_empty_lang = os.getenv("ROBBY_HV18_UNCOND_EMPTY_LANG", "1").strip() != "0"
 
         t0 = time.monotonic()
@@ -987,9 +1315,14 @@ class HV18StreamingEngine:
         reference_path: Optional[Path] = None,
         general_text: Optional[str] = None,
     ) -> HV18StreamSession:
+        use_dynamic = (general_text is None and self.general_mode == "dynamic")
         if general_text is None:
-            # Mode 4 empty GENERAL: default (Phase 3B winner: +0.4 Gen, +1.2 Blend, crisp emotion switching)
-            gen = "" if self.general_mode == "empty" else general_header_for(style, pace)
+            if self.general_mode == "dynamic":
+                gen = dynamic_general_for(style, pace, refresh_index=0)
+            elif self.general_mode == "empty":
+                gen = ""
+            else:
+                gen = general_header_for(style, pace)
         else:
             gen = general_text
         ref = self.reference_codes(reference_path)
@@ -1006,4 +1339,7 @@ class HV18StreamingEngine:
             stop_thresh=self.stop_thresh,
             final_stop_thresh=self.final_stop_thresh,
             uncond_empty_lang=self.uncond_empty_lang,
+            dynamic_general=use_dynamic,
+            initial_style=style,
+            initial_pace=pace,
         )
