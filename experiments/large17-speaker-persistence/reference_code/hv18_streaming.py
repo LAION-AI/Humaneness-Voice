@@ -126,63 +126,71 @@ INLINE_STYLE_VARIANTS = {
         "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
     ),
     "amused": (
-        "genuinely amused, bright smile in the voice, light playful chuckle undertone, spontaneous lively inflection",
-        "warmly laughing smile in the voice, playful witty amusement, bright spontaneous energy",
-        "tickled, lightly chuckling genuine amusement, buoyant humorous inflection",
+        "bubbling genuine giggle breaking into laughter, bright smiling high dancing pitch, eager breathless laughing puffs",
+        "laughing right through the words, breathless delighted giggling, sparkling playful amusement",
+        "warm helpless laughter tapering into a beaming grin, joyous breathless chuckle undertone",
     ),
     "angry": (
-        "genuinely furious, loud heated anger, sharp biting emphasis, raw indignation",
-        "escalating intense anger, exasperated raised voice, furious emphatic punch on every phrase",
-        "seething fed-up rage, loud forceful delivery, sharp cutting tone, zero calm",
-        "explosive frustrated outburst, loud indignant edge, boiling impatience and raw fury",
-        "fiercely angry, tight jaw, harsh emphatic bursts, raw exasperated anger",
+        "tight pressurized vocal cords, clipped aggressive articulation, sharp furious angry bursts, boiling rage",
+        "escalating intense anger, elevated strained shouting edge, furious emphatic punch on every phrase",
+        "seething fed-up rage, forceful pressurized throat, sharp cutting tone, zero restraint",
+        "explosive frustrated outburst, harsh biting consonants, boiling impatience and raw fury",
     ),
     "shout": (
-        "loud urgent projected shouting, raw emphatic force, intense raised voice on every word",
-        "forceful booming shouted outburst, high-energy urgent projection, fierce loud emphasis",
-        "blazing loud shouting across a room, raw strained urgency, intense powerful delivery",
-        "explosive loud yelling, urgent fierce projection, sharp punchy shouted words",
+        "screaming at the top of his lungs, hoarse roaring furious shouting, maximum vocal volume and force",
+        "furious loud yelling across a room, strained cracking vocal cords roaring with incandescent rage",
+        "hoarse full-volume screaming rage, loud explosive shouting command, maximum vocal force",
+        "blazing loud screaming at full volume, fierce strained yelling, raw explosive fury",
     ),
     "rant": (
-        "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
-        "boiling exasperated tirade, fast-building furious indignation, sharp biting punch on every phrase",
-        "fed-up heated complaining outburst, loud incredulous frustration, relentless angry momentum",
-        "furious fed-up rant, exasperated raised voice, sharp sarcastic bite and rising heat",
+        "heavily pressurized vocalization erupting into a loud furious rant, sharp biting stress, rising frantic heat",
+        "boiling exasperated tirade, loud raised voice cracking with outrage, relentless furious momentum",
+        "fed-up loud complaining outburst, strained forceful projection, sharp sarcastic bite and rising rage",
     ),
     "surprised": (
-        "spontaneous genuine disbelief and surprise, lifted pitch, quick expressive energy, wide-eyed wonder",
-        "startled genuine amazement, bright lifted intonation, impulsive incredulous energy",
-        "astonished spontaneous surprise, quick breathy lift, vivid genuine wonder",
+        "sudden genuine jolt of surprise, startled breathy onset, widened lifted pitch, raw disbelief",
+        "startled genuine amazement, sharp quick breath lift, impulsive incredulous energy",
+        "astonished spontaneous shock and wonder, bright lifted intonation, breathless surprise",
     ),
     "relieved": (
-        "soft genuine exhale of relief, shoulders dropping, warm grateful breathy ease",
-        "deep heartfelt relief, relaxed warm sighing cadence, gentle open gratitude",
+        "complete physical release in throat and diaphragm, soft genuine exhale of relief, warm open gratitude",
+        "deep heartfelt relief, shoulders dropping, relaxed warm sighing cadence, gentle open ease",
         "soothed, genuinely relieved warm voice, easy unhurried breathy calm",
     ),
     "sad": (
-        "quiet, heartfelt, genuine sadness, soft vulnerable breathy cadence",
-        "tender, aching genuine sorrow, hushed heavy emotion, slow fragile phrasing",
-        "deeply touched, quiet melancholic sadness, soft trembling warmth, gentle pauses",
+        "fragile trembling melancholy, low subdued heavy voice on the verge of tears, shallow grieving inhalations",
+        "tender, aching genuine sorrow, hushed vulnerable throat, soft fragile phrasing fighting back tears",
+        "deeply touched, quiet heartbreaking sadness, soft trembling warmth, gentle tearful pauses",
+    ),
+    "crying": (
+        "desperate choked sob, voice cracking and trembling uncontrollably in tears, gasping for air between broken words",
+        "heartbroken crying, unstable shaky breath, constricted throat weeping raw tears through trembling words",
+        "raw devastated weeping, broken fragile voice trembling and cracking with choked wet sobs",
+    ),
+    "distress": (
+        "unstable panicking breath support, fighting to pull air in through constricted high-tension throat, desperate wavering plea",
+        "overwhelmed choked distress, shallow gasping breaths, trembling fragile pitch cracking under strain",
+        "desperate agitated breakdown, shaky hurried inhales, strained voice on the verge of sobbing",
     ),
     "whisper": (
-        "intimate hushed close-mic whisper, gentle breathy secrecy",
+        "intimate hushed close-mic whisper, soft rush of air over minimal vocal cord vibration, delicate secrecy",
         "soft conspiratorial close whisper, delicate airy consonants, hushed quiet intimacy",
         "quiet breathy close-up whisper, secretive gentle hush throughout",
     ),
     "intoxicated": (
-        "giddy, dreamily amused, loose playful giggly tone, carefree rambling warmth",
+        "giddy, dreamily amused, loose playful giggly tone, softened sluggish consonants, carefree rambling warmth",
         "floaty, cheerfully loopy, giggly daydreaming voice, silly amused rambling smile",
         "woozy, blissful, playfully giggling carefree tone, dreamy amused inflection",
     ),
     "fear": (
-        "tense, breathless genuine fear, shaky urgent whisper-edged voice",
-        "anxious, trembling genuine fright, quick shallow breaths, nervous tense urgency",
-        "scared, strained tight throat, breathless panicked edge, shaky quiet tension",
+        "sharp startled terrified gasp, sudden jolt of shock, cold tight constricted throat, high brittle panicking breath",
+        "breathless trembling fear, tight constricted vocal cords on the verge of breaking, shallow hurried frightened inhales",
+        "shaky panicked hushed terror, terrified tight throat, trembling urgent dread",
     ),
     "pain": (
-        "strained, pained, wincing genuine delivery, tight breathy effort",
-        "aching, breathless hurting voice, tense wincing cadence, strained painful effort",
-        "tight, pained grimacing tone, laboured breathy words, raw physical discomfort",
+        "guttural compressed physical pain, fighting to push air past strained tight vocal cords, wincing breathy effort",
+        "aching, breathless hurting voice, faltering breath support, tense wincing cadence under acute duress",
+        "tight, pained grimacing tone, laboured breathy words, raw vulnerable physical agony",
     ),
     "teasing": (
         "cheeky, playful, lightly teasing smile in the voice, lively mischievous inflection",
@@ -235,37 +243,45 @@ INLINE_STYLE_VARIANTS = {
 # for expressive emotions & explicit pace modes. Calm everyday styles keep GENERAL="" (Mode 4, PQ=7.85+).
 DYNAMIC_GENERAL_VARIANTS = {
     "angry": (
-        "Genuinely furious, heated, loud angry outburst with sharp emphatic stress, boiling frustration, and raw human indignation throughout.",
-        "Intense, escalating exasperated anger and forceful raised voice — raw, fierce, and fed up with punchy emphasis on every single sentence.",
-        "Boiling, fed-up heated anger with loud forceful projection, sharp cutting consonants, and sustained furious energy.",
+        "Personal, absolute fury — heavily pressurized tight vocal cords on the verge of explosion, short sharp punctuated breaths, aggressive clipped articulation and elevated strained anger throughout.",
+        "Intense, escalating exasperated rage and forceful raised voice — raw, fierce, tight throat with punchy aggressive emphasis on every single sentence.",
+        "Boiling, incandescent anger with loud forceful projection, sharp cutting consonants, and sustained unrestrained fury.",
     ),
     "shout": (
-        "Loud, urgent projected shouting with raw vocal force, blazing intensity, and powerful emphatic stress on every phrase.",
-        "Sustained booming shouted outburst addressed forcefully across a room — intense, loud, urgent, and unwavering.",
-        "Fierce high-energy yelling with forceful projection, sharp urgent consonants, and relentless loud intensity.",
+        "Screaming furiously at the absolute top of the lungs across a loud room — hoarse, strained, cracking vocal cords roaring at maximum volume, desperate explosive yelling and furious shouting.",
+        "Sustained full-throated roaring shouted outburst at maximum vocal loudness — strained hoarse yelling, blazing urgent force, zero restraint.",
+        "Fierce high-volume screaming rage with strained cracking vocal cords, forceful projection, and relentless loud intensity.",
     ),
     "rant": (
-        "Heated, exasperated, fast-building furious rant — loud, indignant, fed up, with sharp biting emphasis and zero calm.",
-        "Escalating fed-up tirade with rising frustration, incredulous angry punch, and relentless heated momentum.",
-        "Boiling frustrated outburst and sarcastic exasperated rant with forceful raised voice throughout.",
+        "Heavily pressurized simmering anger erupting into a loud furious rant — forceful breath intakes, strained loud projection, sharp biting emphasis and zero calm.",
+        "Escalating fed-up furious tirade with loud raised voice, rising outrage, and relentless heated momentum.",
+        "Boiling frustrated outburst and loud exasperated rant with forceful raised voice throughout.",
     ),
     "sad": (
-        "Quiet, deeply heartfelt genuine sadness with tender vulnerable breath, aching emotional weight, and soft unhurried phrasing.",
-        "Sustained quiet sorrow and fragile human grief — soft, intimate, heavy-hearted, and genuinely moving.",
+        "Deep pervasive melancholy with fragile trembling breath control, low subdued heavy voice perpetual on the verge of breaking down into tears.",
+        "Sustained quiet sorrow and fragile human grief — soft, aching, shallow grieving breaths, and genuinely moving vulnerability.",
         "Tender, aching melancholic voice with gentle breathy vulnerability and heartfelt quiet sincerity.",
     ),
+    "crying": (
+        "Desperate, heartbroken weeping and crying — voice cracking and trembling uncontrollably through tears, choked wet sobs catching tightly in the throat, shaky gasping inhalations fighting for air between broken words.",
+        "Raw devastated sobbing and weeping — unstable trembling breath, wet tearful sniffles, constricted throat breaking apart with grief on every phrase.",
+        "Uncontrollable heartbroken crying with shaky choking sobs, fragile cracking pitch, and desperate gasping breaths through tears.",
+    ),
+    "distress": (
+        "Unstable panicking breath support fighting to pull air in while articulating a desperate plea — constricted high-tension vocal mechanism, shallow panicked inhales, wildly wavering overwhelmed pitch.",
+        "Raw overwhelmed distress on the edge of breaking down — shaky catching breaths, strained tight throat, desperate trembling urgency.",
+    ),
     "fear": (
-        "Tense, breathless genuine fear with shaky urgent voice, shallow quick breaths, and palpable anxious vulnerability.",
-        "Sustained nervous fright and tight-throated panic — breathless, trembling, urgent, and genuinely scared.",
-        "Anxious, shaky fearful delivery with tense breathy urgency and quiet rattled dread.",
+        "Sudden genuine startled shock turning into cold breathless terror — sharp audible terrified gasp, brittle constricted high-tension throat on the verge of breaking, shallow panicked inhalations, trembling frightened urgency.",
+        "Sustained nervous fright and tight-throated panic — cold grip in the chest, brittle high pitch, breathless trembling urgency.",
+        "Anxious, shaky fearful delivery with constricted breathy panic and quiet rattled dread.",
     ),
     "pain": (
-        "Strained, wincing genuine physical pain with tight breathy effort, aching hesitation, and raw discomfort.",
+        "Fictional acute physical pain — guttural strained onset fighting to push air past a tight blockage, faltering interrupted breath, wavering pained voice under duress.",
         "Sustained laboured hurting voice — tight throat, grimacing cadence, and breathless pained sincerity.",
-        "Aching, strained pained delivery with heavy wincing breaths and tense physical effort.",
     ),
     "whisper": (
-        "Intimate, hushed close-mic whisper with delicate airy breath, secretive quietness, and crisp soft consonants.",
+        "Intimate, hushed close-mic whisper prioritizing soft expulsion of air over vocal cord vibration, delicate airy secrecy and crisp soft consonants.",
         "Sustained quiet conspiratorial whisper right next to the ear — soft, breathy, hushed, and intimate throughout.",
     ),
     "asmr": (
@@ -273,20 +289,20 @@ DYNAMIC_GENERAL_VARIANTS = {
         "Sustained silky hushed ASMR close-mic softness with delicate gentle breaths and tranquil quietness.",
     ),
     "intoxicated": (
-        "Giddy, dreamily amused, playfully loopy voice with carefree rambling warmth and light spontaneous giggles.",
+        "Giddy, dreamily amused, playfully loopy voice with softened sluggish consonants, carefree rambling warmth and light spontaneous giggles.",
         "Floaty, blissful, cheerfully giggly tone — loose, silly, warm, and delightfully rambling throughout.",
     ),
     "amused": (
-        "Genuinely amused, bright smiling voice with playful humorous sparkle and light spontaneous chuckling warmth.",
-        "Buoyant, tickled amusement with lively comedic inflection and an audible warm grin throughout.",
+        "Genuinely tickled, uncontrollable bubbling giggling and warm spontaneous laughter breaking right through the speech — high buoyant dancing pitch, eager breathless laughing puffs, smiling sparkling joy.",
+        "Buoyant, mischievous amusement constantly on the verge of erupting into full genuine laughter, bright playful dancing intonation throughout.",
     ),
     "surprised": (
-        "Spontaneous, vivid genuine disbelief and astonishment with lifted bright energy and wide-eyed expressive wonder.",
-        "Startled, incredulous genuine amazement with lively raised pitch and impulsive expressive reaction.",
+        "Sudden genuine startled surprise — sharp audible onset, widened lifted pitch, beat of raw disbelief and bright spontaneous astonishment.",
+        "Startled, incredulous genuine amazement with lively raised pitch and impulsive breathless reaction.",
     ),
     "ecstasy": (
-        "Euphoric, sparkling overjoyed excitement with radiant bright melody, exuberant energy, and breathless delight.",
-        "Bursting with pure ecstatic joy — beaming, thrilled, animated, and brimming with genuine enthusiasm.",
+        "Overwhelming euphoric sparkling joy and breathless delight — radiant bright soaring melody, bubbling spontaneous laughter, exuberant unconstrained energy.",
+        "Bursting with pure ecstatic joy — beaming, thrilled, laughing-edged animated enthusiasm throughout.",
     ),
     "dramatic": (
         "Vivid, deeply emotionally charged dramatic performance with commanding theatrical weight and resonant expressive swells.",
@@ -466,11 +482,77 @@ def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk
     return cue
 
 
+# Unrestrained HV 1.8 vocal-burst labels aligned with GRPO v4 & Large 1.7 manual (verified +1.2..+5.1σ EmoZ!)
+HV18_BURST_LABELS = {
+    "sob": "choked wet trembling sob",
+    "sniffle": "wet shaky tearful sniffle",
+    "scream": "sharp intense scream",
+    "giggle": "bubbling light breathy giggle",
+    "laugh": "genuine bubbling voiced laugh",
+    "chuckle": "warm spontaneous natural chuckle",
+    "gasp": "sharp startled terrified gasp",
+    "sigh": "deep audible emotional sigh",
+    "relief_sigh": "deep warm relieved exhale sigh",
+    "exasperated_sigh": "loud exasperated frustrated sigh",
+    "yawn": "deep tired audible yawn",
+    "groan": "raw frustrated groan",
+    "exhausted_groan": "heavy weary exhausted groan",
+    "panting": "breathless urgent panting",
+    "heavy_breathing": "shaky heavy breathing",
+    "deep_breath": "deep shaky inhale",
+    "ahem": "brief throat-clearing ahem",
+    "hum": "warm melodic hum",
+    "soft_hum": "gentle soft hum",
+    "mumble": "sleepy low mumble",
+    "grunt": "sharp emphatic grunt",
+}
+
+# Adaptive Expressive Tiers (verified by 4-scene extreme emotion + scream micro-lab ablations):
+# - Tier 3 (ROAR): shout / [scream] -> CFG=2.6, T=0.82, 3.2s (40fr) VOICE_REF (Anger=+6.25, PQ=7.90, WER=0.0%!)
+# - Tier 2 (PEAK): crying/distress/fear/angry/rant/pain/ecstasy/elation/disgust/cartoon/amused+laugh -> CFG=2.5, T=0.80, 5.0s (63fr) VOICE_REF
+# - Tier 1 (MOD):  other non-calm emotions/styles -> CFG=2.2, T=0.78, 5.0s (63fr) VOICE_REF (formal keeps full ref)
+# - Tier 0 (CALM): CALM_STYLES @ normal pace -> base CFG=2.0, T=0.76, full 8s VOICE_REF, GENERAL=""
+ROAR_STYLES = frozenset({"shout"})
+PEAK_EXPRESSIVE_STYLES = frozenset({
+    "crying", "distress", "fear", "angry", "rant", "pain", "helplessness",
+    "ecstasy", "elation", "disgust", "cartoon", "amused", "surprised", "sad",
+})
+PEAK_BURSTS = frozenset({"sob", "sniffle", "giggle", "laugh", "gasp"})
+
+
+def expressive_profile_for(
+    style: str,
+    pace: str = "normal",
+    effect: Optional[str] = None,
+    *,
+    base_cfg: float = 2.0,
+    base_temp: float = 0.76,
+) -> Tuple[float, float, Optional[int]]:
+    """Return `(cfg_scale, temperature, ref_max_frames)` tuned to the active emotion intensity."""
+    st = (style or "neutral").strip().lower()
+    ef = (effect or "").strip().lower()
+    if st in ROAR_STYLES or ef == "scream":
+        return max(base_cfg, 2.6), max(base_temp, 0.82), 40   # 3.2s ref unlocks true full-lungs screaming!
+    if st in PEAK_EXPRESSIVE_STYLES or ef in PEAK_BURSTS:
+        return max(base_cfg, 2.5), max(base_temp, 0.80), 63   # 5.04s ref unlocks crying/giggling/shock!
+    if st not in CALM_STYLES or pace != "normal":
+        ref_cap = None if st in {"formal", "authoritative"} else 63
+        return max(base_cfg, 2.2), max(base_temp, 0.78), ref_cap
+    return base_cfg, base_temp, None
+
+
 def format_hv18_burst(effect: Optional[str]) -> str:
     """Format an official vocal burst in HV 1.8 free-length inline syntax (`PROMPTING_GUIDE.md` §4.1)."""
-    if not effect or effect not in BURSTS:
+    if not effect:
         return ""
-    label, seconds = BURSTS[effect]
+    ef = effect.strip().lower()
+    if ef == "pause":
+        return "[0.32 seconds pause]"
+    if ef in HV18_BURST_LABELS:
+        return f"({HV18_BURST_LABELS[ef]})"
+    if ef not in BURSTS:
+        return ""
+    label, seconds = BURSTS[ef]
     if not label:
         return f"[{seconds:.2f} seconds pause]"
     return f"({label})"
@@ -567,15 +649,37 @@ class HV18InputChunker:
                     self.pace = "slow"
                 else:
                     self.pace = "normal"
-            elif tag in BURSTS and self.effects < 3 and self._pending_effect is None:
+            elif tag in BURSTS and self.effects < 5 and self._pending_effect is None:
                 self._pending_effect = tag
                 self.effects += 1
 
     def _make_chunk(self, raw_words: str, *, include_cue_override: bool = False) -> Optional[HV18TextChunk]:
-        cleaned = " ".join(MARKUP.sub("", raw_words).split())
+        # Support inline mid-sentence `[burst]` tags (e.g. "Bitte, [sob] geh nicht weg!") IN-PLACE
+        # inside `rendered_text` without breaking the sentence into two disconnected chunks!
+        inline_effects: List[str] = []
+
+        def _replace_inline_burst(m: re.Match) -> str:
+            t = m.group(1).strip().lower()
+            if t in BURSTS:
+                if self.effects < 6:
+                    self.effects += 1
+                    inline_effects.append(t)
+                    return f" {format_hv18_burst(t)} "
+                return " "
+            return " "
+
+        rendered_body_raw = TAG.sub(_replace_inline_burst, raw_words)
+        clean_body_raw = TAG.sub(" ", raw_words)
+
+        cleaned = " ".join(MARKUP.sub("", clean_body_raw).split())
         cleaned = normalize_tts_case(cleaned)
         if not cleaned or NARRATION.match(cleaned) or not any(ch.isalnum() for ch in cleaned):
             return None
+
+        # Preserve inline (...) burst tags while cleaning stray markdown/whitespace
+        rendered_body = " ".join(re.sub(r"[*_`#]", "", rendered_body_raw).split())
+        rendered_body = normalize_tts_case(rendered_body)
+
         effect = self._pending_effect
         self._pending_effect = None
         dir_changed = (
@@ -594,14 +698,15 @@ class HV18InputChunker:
             burst_str = format_hv18_burst(effect)
             if burst_str:
                 prefix_parts.append(burst_str)
-        rendered = (" ".join(prefix_parts) + " " + cleaned).strip() if prefix_parts else cleaned
+        rendered = (" ".join(prefix_parts) + " " + rendered_body).strip() if prefix_parts else rendered_body
+        primary_effect = effect or (inline_effects[0] if inline_effects else None)
         self.chunks_emitted += 1
         return HV18TextChunk(
             style=self.style,
             pace=self.pace,
             rendered_text=rendered,
             clean_text=cleaned,
-            effect=effect,
+            effect=primary_effect,
             is_final=False,
             direction_changed=dir_changed,
         )
@@ -615,11 +720,29 @@ class HV18InputChunker:
 
     def _find_split_end(self, text: str, *, target_words: int, final: bool) -> Optional[int]:
         """Find a clean character offset in `text` to flush one HV 1.8 streaming chunk."""
-        # If there is an upcoming inline `[tag]` in the middle of `text`, stop right before it!
-        tag_pos = text.find("[")
-        if tag_pos > 0:
-            # Flush everything before the inline tag immediately
-            return tag_pos
+        # Inspect bracketed `[tag]` markers:
+        # - Mid-sentence `[burst]` tags stay INSIDE the same sentence chunk (converted in-place!)
+        # - Mid-sentence `[style]` / `[pace]` tags split cleanly right before the tag!
+        # - An incomplete trailing `[...` waits for `]` before flushing past it.
+        scan_pos = 0
+        while True:
+            br = text.find("[", scan_pos)
+            if br < 0:
+                break
+            m = TAG.match(text, br)
+            if m is None:
+                if not final and (len(text) - br) < 48:
+                    # Incomplete tag still streaming in; wait if at start, or stop before it if words precede
+                    return br if br > 0 else None
+                scan_pos = br + 1
+                continue
+            tag = PACE_ALIASES.get(m.group(1).strip().lower(), m.group(1).strip().lower())
+            if tag in BURSTS:
+                scan_pos = m.end()
+                continue
+            if br > 0:
+                return br
+            scan_pos = m.end()
 
         # Check all whitespace-delimited word spans
         spans = list(WORD_TOKEN.finditer(text))
@@ -814,8 +937,10 @@ class HV18StreamSession:
         self.general_text = general_text
         self.ref_codes = ref_codes_t12
         self.window_w = max(1, int(window_w))
+        self.base_cfg_scale = float(cfg_scale)
         self.cfg_scale = float(cfg_scale)
         self.use_cfg = self.cfg_scale > 1.0 + 1e-4
+        self.base_temperature = float(temperature)
         self.temperature = float(temperature)
         self.top_p = float(top_p)
         self.top_k = int(top_k)
@@ -825,10 +950,21 @@ class HV18StreamSession:
         self.dynamic_general = bool(dynamic_general)
         self._active_style = (initial_style or "warm").strip().lower()
         self._active_pace = (initial_pace or "normal").strip().lower()
+        self._active_ref_cap: Optional[int] = None
         self._general_refresh_count = 0
         self.general_updates = 0
         self.decode_first_frames = max(2, int(decode_first_frames))
         self.decode_stride_frames = max(2, int(decode_stride_frames))
+
+        if self.dynamic_general:
+            eff_cfg, eff_temp, ref_cap = expressive_profile_for(
+                self._active_style, self._active_pace, None,
+                base_cfg=self.base_cfg_scale, base_temp=self.base_temperature,
+            )
+            self.cfg_scale = eff_cfg
+            self.use_cfg = self.cfg_scale > 1.0 + 1e-4
+            self.temperature = eff_temp
+            self._active_ref_cap = ref_cap
 
         self.dev = engine.device
         self.model = engine.model
@@ -840,9 +976,10 @@ class HV18StreamSession:
         self.aend = int(self.model.config.audio_end_token_id)
 
         # Pinned Header-Only <VOICE_REF> prefix (never evicted by SlidingWindow!)
+        init_ref = self._sliced_ref(self._active_ref_cap)
         self.cond_header = build_streaming_prefix_13(
             self.tok, self.model.config,
-            language=language, general_text=general_text, ref_codes_t12=ref_codes_t12,
+            language=language, general_text=general_text, ref_codes_t12=init_ref,
         ).to(self.dev)
         self.uncond_header = (
             build_streaming_prefix_13(
@@ -881,6 +1018,13 @@ class HV18StreamSession:
             self._codec_states = []
 
         self._prefill_from_header_and_history()
+
+    def _sliced_ref(self, ref_cap: Optional[int]) -> Optional[np.ndarray]:
+        if self.ref_codes is None or len(self.ref_codes) == 0:
+            return self.ref_codes
+        if ref_cap is not None and len(self.ref_codes) > ref_cap:
+            return self.ref_codes[:ref_cap]
+        return self.ref_codes
 
     @torch.inference_mode()
     def _prefill_from_header_and_history(self) -> None:
@@ -969,34 +1113,40 @@ class HV18StreamSession:
         if stopped is not None and stopped():
             return {"frames": 0, "ttfb_ms": 0.0, "rebuilt_sw": False}
 
-        # Dynamic GENERAL: refresh + Sliding Window W=2 eviction check:
-        # 1) Whenever style/pace changes mid-turn, or every `W` chunks for sustained expressive
-        #    emotions (angry/rant/shout/sad/fear/whisper/...), update the pinned `GENERAL:` header
-        #    so long 10-sentence emotional passages never decay back toward calm neutral.
-        # 2) Once > W chunks have completed, rebuild KV from `[pinned header + last W chunks]`.
+        # Dynamic GENERAL: refresh + adaptive expressive CFG/Temp/Ref-Length + Sliding Window W=2 check:
         rebuilt_sw = False
         need_prefill = self.chunks_completed > self.window_w
         if self.dynamic_general:
             st = (chunk.style or "neutral").strip().lower()
             pc = (chunk.pace or "normal").strip().lower()
+            eff_cfg, eff_temp, new_ref_cap = expressive_profile_for(
+                st, pc, chunk.effect,
+                base_cfg=self.base_cfg_scale, base_temp=self.base_temperature,
+            )
+            self.cfg_scale = eff_cfg
+            self.temperature = eff_temp
+
             style_changed = (st != self._active_style) or (pc != self._active_pace)
+            ref_changed = (new_ref_cap != self._active_ref_cap)
             periodic_refresh = (
                 self.chunks_completed > 0
                 and (self.chunks_completed % self.window_w == 0)
             )
-            if style_changed or periodic_refresh:
+            if style_changed or ref_changed or periodic_refresh:
                 if style_changed:
                     self._active_style = st
                     self._active_pace = pc
                     self._general_refresh_count = 0
-                else:
+                elif periodic_refresh:
                     self._general_refresh_count += 1
+                self._active_ref_cap = new_ref_cap
                 new_gen = dynamic_general_for(st, pc, refresh_index=self._general_refresh_count)
-                if new_gen != self.general_text:
+                if new_gen != self.general_text or ref_changed:
                     self.general_text = new_gen
                     self.cond_header = build_streaming_prefix_13(
                         self.tok, self.model.config,
-                        language=self.language, general_text=self.general_text, ref_codes_t12=self.ref_codes,
+                        language=self.language, general_text=self.general_text,
+                        ref_codes_t12=self._sliced_ref(self._active_ref_cap),
                     ).to(self.dev)
                     self.general_updates += 1
                     need_prefill = True

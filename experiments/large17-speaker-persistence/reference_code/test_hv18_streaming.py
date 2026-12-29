@@ -15,6 +15,7 @@ from hv18_streaming import (
     MOSS_N_VQ,
     build_streaming_prefix_13,
     dynamic_general_for,
+    expressive_profile_for,
     format_hv18_burst,
     general_header_for,
     inline_cue_for,
@@ -92,7 +93,7 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertEqual(len(out_fast), 1)
         self.assertEqual(out_fast[0].pace, "fast")
         self.assertEqual(out_fast[0].effect, "chuckle")
-        self.assertIn("short natural chuckle", out_fast[0].rendered_text)
+        self.assertIn("warm spontaneous natural chuckle", out_fast[0].rendered_text)
         self.assertIn("briskly", out_fast[0].rendered_text)
         self.assertEqual(strip_inline_directions(out_fast[0].rendered_text), out_fast[0].clean_text)
 
@@ -133,7 +134,9 @@ class HV18StreamingTests(unittest.TestCase):
 
     def test_prompting_recipes_cover_40_emotions_and_bursts(self):
         self.assertEqual(format_hv18_burst("pause"), "[0.32 seconds pause]")
-        self.assertEqual(format_hv18_burst("chuckle"), "(short natural chuckle)")
+        self.assertEqual(format_hv18_burst("chuckle"), "(warm spontaneous natural chuckle)")
+        self.assertEqual(format_hv18_burst("sob"), "(choked wet trembling sob)")
+        self.assertEqual(format_hv18_burst("scream"), "(sharp intense scream)")
         self.assertIn("brisk", general_header_for("amused", "fast"))
         self.assertIn("slow", general_header_for("storytelling", "slow"))
         self.assertTrue(inline_cue_for("intoxicated"))
@@ -180,6 +183,22 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertIn("slurred", out_sl[0].rendered_text)
         self.assertTrue(dynamic_general_for("slurred", "normal"))
         self.assertTrue(dynamic_general_for("formal", "normal"))
+
+    def test_inline_mid_sentence_bursts_and_adaptive_expressive_tiers(self):
+        # Mid-sentence [sob] / [sniffle] stay inside the SAME sentence chunk cleanly!
+        chunker = HV18InputChunker(allowed_paces={"normal"})
+        out = list(chunker.feed("[crying] Bitte, [sob] geh jetzt nicht einfach weg, [sniffle] ich halte das nicht aus!", final=True))
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0].style, "crying")
+        self.assertIn("(choked wet trembling sob)", out[0].rendered_text)
+        self.assertIn("(wet shaky tearful sniffle)", out[0].rendered_text)
+        self.assertEqual(out[0].clean_text, "Bitte, geh jetzt nicht einfach weg, ich halte das nicht aus!")
+        self.assertEqual(strip_inline_directions(out[0].rendered_text), out[0].clean_text)
+
+        # Adaptive expressive tiers: calm -> (2.0, 0.76, None), crying -> (2.5, 0.80, 63), shout -> (2.6, 0.82, 40)
+        self.assertEqual(expressive_profile_for("warm", "normal"), (2.0, 0.76, None))
+        self.assertEqual(expressive_profile_for("crying", "normal", "sob"), (2.5, 0.80, 63))
+        self.assertEqual(expressive_profile_for("shout", "normal", "scream"), (2.6, 0.82, 40))
 
 
 if __name__ == "__main__":
