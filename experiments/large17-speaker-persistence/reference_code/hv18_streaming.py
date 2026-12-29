@@ -1,0 +1,917 @@
+"""Humaneness Voice 1.8 Streaming (GRPO v4) Input+Output Streaming Engine.
+
+Implements the official `hv18_interleaved_stream_v1` protocol (`P5`: Header-Only `<VOICE_REF>`
++ SlidingWindow `W=2`) with:
+  - True incremental input-text streaming (`HV18InputChunker`: flushes 3-5 words for Chunk 0 TTFB,
+    then 5-8 words or natural clause/sentence boundaries with German/English no-split guards)
+  - Pinned `<VOICE_REF>` in the user header (5.04-14.96s 12-codebook MOSS tokens, zero acoustic
+    artifact bleed into the assistant stream)
+  - Sliding Window `W=2` (incremental KV continuation for chunks 0..W; bounded `[header + last W]`
+    KV rebuild on chunks W+1..N to lock speaker identity permanently without drift)
+  - Batched B=2 2-way streaming CFG (`cfg_scale=2.0`, left-padded uncond branch with exact position IDs)
+    + fast cached Local Talker decoding (`_decode_local_hidden_states_with_cache`)
+  - Low-latency output streaming via 3-frame (`0.24s`) overlap-trim MOSS-Audio-Tokenizer-v2 48 kHz decode
+  - Prompting recipes aligned with `PROMPTING_GUIDE.md` & `assets/large17_recipes.json`
+"""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass
+import logging
+import os
+from pathlib import Path
+import re
+import time
+from typing import Callable, Deque, List, Optional, Tuple
+
+import numpy as np
+import soundfile as sf
+import torch
+
+from performance import (
+    ANALYSIS_CLOSE,
+    ANALYSIS_OPEN,
+    BURSTS,
+    MARKUP,
+    NARRATION,
+    PACE_TAGS,
+    STYLES,
+    TAG,
+    normalize_tts_case,
+)
+
+LOG = logging.getLogger(__name__)
+
+MOSS_N_VQ = 12
+MOSS_FPS = 12.5
+SR_48K = 48000
+SAMPLES_PER_FRAME = int(SR_48K / MOSS_FPS)  # 3840 samples per 80 ms frame
+LANG_NAMES = {"en": "English", "de": "German", "es": "Spanish", "fr": "French", "nl": "Dutch"}
+
+# Dedicated unused Qwen3 special token slots (`hv18_streaming_protocol.json`)
+STREAM_EVENT_TOKENS = {
+    "TEXT_START": 151648,    # <|box_start|>
+    "TEXT_END_TAG": 151649,  # <|box_end|>
+    "WAIT": 151662,          # <|fim_pad|>
+    "TEXT_FINAL": 151661,    # <|fim_suffix|>
+    "AUDIO_START": 151669,   # <|audio_start|>
+    "AUDIO_END": 151670,     # <|audio_end|>
+}
+
+# Compact Voice-Tag GENERAL headers (PROMPTING_GUIDE.md Mode 2) for low-latency conversational styles.
+# Expressive emotions & styles fall back cleanly to their Director Prose from STYLES / large17_recipes.json.
+COMPACT_GENERAL_HEADERS = {
+    "neutral": "natural conversational tone, clear articulation, balanced moderate pace, clean close-mic speech",
+    "warm": "warm, friendly, genuine conversational tone, clear articulation, natural everyday pace, clean close-mic speech",
+    "conversational": "friendly, natural, spontaneous everyday conversation, clear articulation, balanced cadence, clean close-mic speech",
+    "casual": "relaxed, natural, casual everyday speech, clear diction, smooth conversational flow, clean close-mic speech",
+    "amused": "lightly amused, warm smile in the voice, playful natural conversational tone, clear articulation, clean close-mic speech",
+    "storytelling": "warm, engaging storyteller, inviting narrative flow, clear articulation, steady volume, clean close-mic speech",
+    "news": "clear, composed broadcast news delivery, crisp diction, steady pace, clean close-mic speech",
+    "formal": "polite, poised, articulate formal speech, steady balanced cadence, clean close-mic speech",
+}
+
+# Concise inline cues for HV 1.8 chunks (emitted on Chunk 0 and whenever style/pace changes).
+INLINE_STYLE_CUES = {
+    "neutral": "natural, clear, steady conversational tone",
+    "warm": "warm, friendly, genuine conversational tone",
+    "conversational": "relaxed, fluent everyday conversational tone",
+    "casual": "easygoing, casual conversational tone",
+    "amused": "lightly amused, smiling, warm playful tone",
+    "angry": "genuinely frustrated, firm, intense angry delivery",
+    "shout": "urgent, loud projected shouting, crisp articulation",
+    "rant": "heated, exasperated, indignant fast-building rant",
+    "surprised": "spontaneous genuine surprise, lifted energy",
+    "relieved": "soft, genuine exhale of relief, warm open tone",
+    "sad": "quiet, heartfelt, genuine sadness, gentle steady voice",
+    "whisper": "intimate soft close-mic whisper, clear consonants",
+    "storytelling": "warm, engaging storytelling cadence, steady clear voice",
+    "news": "crisp, authoritative news anchor delivery",
+    "intoxicated": "giddy, dreamily amused, loose playful giggly tone",
+    "fear": "tense, breathless genuine fear, shaky urgent voice",
+    "pain": "strained, pained, wincing delivery, clear words",
+    "teasing": "cheeky, playful, lightly teasing smile in the voice",
+    "exhausted": "weary, tired, low-energy heavy voice",
+    "playful": "bright, bouncy, playful upbeat energy",
+    "dramatic": "vivid, theatrical, emotionally charged delivery",
+    "cartoon": "animated, lively, expressive character voice",
+    "asmr": "ultra-soft intimate close-mic ASMR whisper",
+}
+
+PACE_INLINE_CUES = {
+    "fast": "speaking briskly and noticeably faster, energetic fluent articulation",
+    "slow": "speaking slowly, calm deliberate unhurried cadence, smooth phrasing",
+}
+
+# Words we never want to end a mid-sentence streaming chunk on (PROMPTING_GUIDE.md §8)
+NO_SPLIT_TAIL_WORDS = frozenset({
+    # German determiners, prepositions, conjunctions, auxiliaries
+    "der", "die", "das", "dem", "den", "des", "ein", "eine", "einen", "einem", "einer", "eines",
+    "kein", "keine", "keinen", "keinem", "keiner", "mein", "meine", "dein", "deine", "sein", "seine",
+    "ihr", "ihre", "unser", "unsere", "und", "oder", "aber", "sondern", "denn", "weil", "dass", "ob",
+    "wenn", "als", "wie", "mit", "von", "vom", "zu", "zum", "zur", "im", "in", "ins", "am", "an", "ans",
+    "auf", "aufs", "für", "fürs", "aus", "bei", "beim", "über", "unter", "durch", "nach", "vor", "hinter",
+    "zwischen", "gegen", "ohne", "um", "nicht", "sehr", "ganz", "auch", "noch", "schon", "mal", "so",
+    # English determiners, prepositions, conjunctions
+    "the", "a", "an", "to", "of", "in", "on", "at", "for", "with", "from", "by", "about", "into",
+    "and", "or", "but", "if", "that", "which", "who", "my", "your", "his", "her", "its", "our", "their",
+    "very", "so", "not", "just",
+})
+
+ABBREV_TAIL = re.compile(r"(?:^|\s)(?:St|Dr|Prof|Nr|ca|bzw|usw|vgl|inkl|zzgl|z|d|u|v|o|s|\d{1,2})\.$")
+CLAUSE_END = re.compile(r"[,;:–—.!?…]+(?:[”\"»])?$")
+SENTENCE_END = re.compile(r"[.!?…]+(?:[”\"»])?$")
+WORD_TOKEN = re.compile(r"\S+")
+
+
+def text_block_13(token_ids: List[int], apad: int) -> torch.Tensor:
+    arr = torch.full((len(token_ids), MOSS_N_VQ + 1), apad, dtype=torch.long)
+    if token_ids:
+        arr[:, 0] = torch.tensor(token_ids, dtype=torch.long)
+    return arr
+
+
+def audio_block_13(codes_t12: np.ndarray, slot_id: int) -> torch.Tensor:
+    c = torch.as_tensor(np.asarray(codes_t12, dtype=np.int64), dtype=torch.long)
+    arr = torch.empty((c.shape[0], MOSS_N_VQ + 1), dtype=torch.long)
+    arr[:, 0] = slot_id
+    arr[:, 1:] = c
+    return arr
+
+
+def strip_inline_directions(chunk_text: str) -> str:
+    """Strip inline (...) acting cues/bursts and [...] pauses for the unconditional CFG branch."""
+    s = re.sub(r"\([^)]*\)", "", chunk_text)
+    s = re.sub(r"\[[^\]]*\]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def general_header_for(style: str, pace: str = "normal") -> str:
+    """Build the utterance-level HV 1.8 GENERAL header (Mode 2 compact tags or Mode 1 director prose)."""
+    base = COMPACT_GENERAL_HEADERS.get(style)
+    if not base:
+        st_tuple = STYLES.get(style, STYLES["neutral"])
+        # Use concise first ~220 chars of director prose, avoiding contradictions with VOICE_REF
+        base = st_tuple[0].split("Very genuine")[0].strip() or st_tuple[0][:220].strip()
+    if pace == "fast":
+        return f"brisk, noticeably faster fluent tempo, {base}"
+    if pace == "slow":
+        return f"slow, calm, deliberate unhurried cadence, {base}"
+    return base
+
+
+def inline_cue_for(style: str, pace: str = "normal") -> str:
+    """Concise English inline acting cue for HV 1.8 chunk framing (no duration tags for live streaming)."""
+    cue = INLINE_STYLE_CUES.get(style)
+    if not cue:
+        st_tuple = STYLES.get(style)
+        cue = st_tuple[1][:110].strip().rstrip(".") if st_tuple else "natural conversational tone"
+    pace_cue = PACE_INLINE_CUES.get(pace)
+    if pace_cue:
+        return f"{pace_cue}, {cue}"
+    return cue
+
+
+def format_hv18_burst(effect: Optional[str]) -> str:
+    """Format an official vocal burst in HV 1.8 free-length inline syntax (`PROMPTING_GUIDE.md` §4.1)."""
+    if not effect or effect not in BURSTS:
+        return ""
+    label, seconds = BURSTS[effect]
+    if not label:
+        return f"[{seconds:.2f} seconds pause]"
+    return f"({label})"
+
+
+@dataclass(frozen=True)
+class HV18TextChunk:
+    """One incremental text chunk emitted by the LLM -> HV 1.8 streaming chunker."""
+    style: str
+    pace: str
+    rendered_text: str      # Conditional chunk text (with inline (...) cues & bursts)
+    clean_text: str         # Plain spoken text (unconditional CFG branch & UI transcript)
+    effect: Optional[str] = None
+    is_final: bool = False
+    direction_changed: bool = False
+
+    def directed_text(self) -> str:
+        tags = []
+        if self.direction_changed:
+            tags.append(f"[{self.style}]")
+            if self.pace != "normal":
+                tags.append(f"[{self.pace}]")
+        if self.effect:
+            tags.append(f"[{self.effect}]")
+        return (" ".join(tags) + " " + self.clean_text).strip() if tags else self.clean_text
+
+
+class HV18InputChunker:
+    """True LLM-token -> HV 1.8 incremental text chunker (`PROMPTING_GUIDE.md` §8).
+
+    Flushes Chunk 0 at 3-4 words (or first comma/sentence boundary) for minimum TTFB,
+    then flushes subsequent chunks at sentence ends, major clauses (>=6 words), or ~11 words,
+    never splitting inside `[tags]`, numbers, abbreviations, or after dangling articles/prepositions.
+    """
+
+    def __init__(self, *, allowed_paces=None, first_words: int = 4, next_words: int = 11):
+        self.buffer = ""
+        self.style = "neutral"
+        self.pace = "normal"
+        self.allowed_paces = frozenset(allowed_paces) if allowed_paces is not None else None
+        self.first_words = max(2, int(first_words))
+        self.next_words = max(4, int(next_words))
+        self.effects = 0
+        self.analysis_open = False
+        self.chunks_emitted = 0
+        self.last_announced_style: Optional[str] = None
+        self.last_announced_pace: Optional[str] = None
+        self._pending_effect: Optional[str] = None
+        self._pending_chunk: Optional[HV18TextChunk] = None
+
+    def _consume_leading_tags(self) -> bool:
+        """Consume any complete leading `[style]`, `[pace]`, or `[burst]` tags from buffer.
+        Returns False if an incomplete `[` tag is waiting for more tokens.
+        """
+        while True:
+            self.buffer = self.buffer.lstrip()
+            if not self.buffer.startswith("["):
+                return True
+            m = TAG.match(self.buffer)
+            if m is None:
+                if len(self.buffer) < 48:
+                    return False
+                # Malformed long bracket, strip opening bracket
+                self.buffer = self.buffer[1:]
+                continue
+            tag = m[1].strip().lower()
+            self.buffer = self.buffer[m.end():]
+            if tag in STYLES:
+                self.style = tag
+            elif tag in PACE_TAGS:
+                if self.allowed_paces is None or tag in self.allowed_paces:
+                    self.pace = tag
+                else:
+                    self.pace = "normal"
+            elif tag in BURSTS and self.effects < 2 and self._pending_effect is None:
+                self._pending_effect = tag
+                self.effects += 1
+
+    def _make_chunk(self, raw_words: str, *, include_cue_override: bool = False) -> Optional[HV18TextChunk]:
+        cleaned = " ".join(MARKUP.sub("", raw_words).split())
+        cleaned = normalize_tts_case(cleaned)
+        if not cleaned or NARRATION.match(cleaned) or not any(ch.isalnum() for ch in cleaned):
+            return None
+        effect = self._pending_effect
+        self._pending_effect = None
+        dir_changed = (
+            self.last_announced_style != self.style
+            or self.last_announced_pace != self.pace
+            or self.chunks_emitted == 0
+        )
+        prefix_parts: List[str] = []
+        if dir_changed or include_cue_override:
+            prefix_parts.append(f"({inline_cue_for(self.style, self.pace)})")
+            self.last_announced_style = self.style
+            self.last_announced_pace = self.pace
+        if effect:
+            burst_str = format_hv18_burst(effect)
+            if burst_str:
+                prefix_parts.append(burst_str)
+        rendered = (" ".join(prefix_parts) + " " + cleaned).strip() if prefix_parts else cleaned
+        self.chunks_emitted += 1
+        return HV18TextChunk(
+            style=self.style,
+            pace=self.pace,
+            rendered_text=rendered,
+            clean_text=cleaned,
+            effect=effect,
+            is_final=False,
+            direction_changed=dir_changed,
+        )
+
+    def _push_or_emit(self, chunk: HV18TextChunk):
+        """Hold 1 chunk in 1-slot lookahead so we accurately mark `is_final=True` on the true last chunk!"""
+        prev = self._pending_chunk
+        self._pending_chunk = chunk
+        if prev is not None:
+            yield prev
+
+    def _find_split_end(self, text: str, *, target_words: int, final: bool) -> Optional[int]:
+        """Find a clean character offset in `text` to flush one HV 1.8 streaming chunk."""
+        # If there is an upcoming inline `[tag]` in the middle of `text`, stop right before it!
+        tag_pos = text.find("[")
+        if tag_pos > 0:
+            # Flush everything before the inline tag immediately
+            return tag_pos
+
+        # Check all whitespace-delimited word spans
+        spans = list(WORD_TOKEN.finditer(text))
+        if not spans:
+            return None
+
+        # Never flush the very last partial word unless `final=True` or trailing whitespace arrived
+        complete_count = len(spans) if (final or text[-1].isspace()) else len(spans) - 1
+        if complete_count <= 0:
+            return None
+
+        # 1. Natural sentence end (except German abbreviations like "z." / "Dr.")
+        for i in range(complete_count):
+            w = spans[i].group(0)
+            end = spans[i].end()
+            if SENTENCE_END.search(w) and not ABBREV_TAIL.search(text[:end]):
+                if i + 1 >= 2 or final or self.chunks_emitted > 0:
+                    return end
+
+        # 2. Natural clause boundary (comma/semicolon/dash):
+        #    - Chunk 0: allow after >= 2 words for minimum TTFB
+        #    - Chunks 1+: require >= 6 words so short mid-sentence commas don't cause choppy pauses
+        min_clause = 2 if self.chunks_emitted == 0 else 6
+        for i in range(min_clause - 1, complete_count):
+            w = spans[i].group(0)
+            if CLAUSE_END.search(w) and not ABBREV_TAIL.search(text[: spans[i].end()]):
+                return spans[i].end()
+
+        # 3. Word-count flush (with no-split tail-word guard!)
+        if complete_count >= target_words:
+            # Prefer target_words, stepping forward up to +3 words to avoid dangling articles/prepositions
+            for idx in range(target_words - 1, min(complete_count, target_words + 3)):
+                w_raw = spans[idx].group(0)
+                w_norm = re.sub(r"[^\wÄÖÜäöüß-]", "", w_raw).casefold()
+                if w_norm not in NO_SPLIT_TAIL_WORDS and not ABBREV_TAIL.search(text[: spans[idx].end()]):
+                    return spans[idx].end()
+            if complete_count >= target_words + 3:
+                return spans[target_words + 2].end()
+
+        if final:
+            return len(text)
+        return None
+
+    def feed(self, delta: str = "", *, final: bool = False):
+        self.buffer += delta
+        while self.buffer:
+            if self.analysis_open:
+                close = ANALYSIS_CLOSE.search(self.buffer)
+                if close is None:
+                    return
+                self.buffer = self.buffer[close.end():].lstrip()
+                self.analysis_open = False
+                continue
+            opening = ANALYSIS_OPEN.search(self.buffer)
+            if opening:
+                prefix = self.buffer[:opening.start()].strip()
+                self.buffer = self.buffer[opening.end():]
+                self.analysis_open = True
+                if prefix:
+                    ch = self._make_chunk(prefix)
+                    if ch is not None:
+                        yield from self._push_or_emit(ch)
+                continue
+
+            if not self._consume_leading_tags():
+                if not final:
+                    return
+                self.buffer = ""
+                break
+            if not self.buffer:
+                break
+
+            # Don't block on lookahead if we already have a complete chunk ready!
+            # Wait for 1-slot lookahead ONLY when final=False so Chunk 0 can still fire immediately!
+            target = self.first_words if self.chunks_emitted == 0 else self.next_words
+            split_at = self._find_split_end(self.buffer, target_words=target, final=final)
+            if split_at is None:
+                break
+            raw = self.buffer[:split_at].strip()
+            self.buffer = self.buffer[split_at:].lstrip()
+            if raw:
+                ch = self._make_chunk(raw)
+                if ch is not None:
+                    # Emit immediately for Chunk 0 (zero lookahead latency!) unless this is final
+                    if self.chunks_emitted == 1 and not final:
+                        yield ch
+                    else:
+                        yield from self._push_or_emit(ch)
+
+        if final:
+            if self._pending_chunk is not None:
+                last = self._pending_chunk
+                self._pending_chunk = None
+                yield HV18TextChunk(
+                    style=last.style,
+                    pace=last.pace,
+                    rendered_text=last.rendered_text,
+                    clean_text=last.clean_text,
+                    effect=last.effect,
+                    is_final=True,
+                    direction_changed=last.direction_changed,
+                )
+
+
+def build_streaming_prefix_13(
+    tokenizer,
+    config,
+    *,
+    language: str,
+    general_text: str,
+    ref_codes_t12: Optional[np.ndarray],
+) -> torch.Tensor:
+    """Exact `hv18_interleaved_stream_v1` user+assistant header with pinned `<VOICE_REF>`."""
+    apad = int(config.audio_pad_token_id)
+    user_slot = int(config.audio_user_slot_token_id)
+    astart = int(config.audio_start_token_id)
+    aend = int(config.audio_end_token_id)
+
+    lang_full = LANG_NAMES.get((language or "de").lower(), "German")
+    hdr_lines = [f"<|im_start|>user\nMODE: HV18_STREAM\nLANGUAGE: {lang_full}"]
+    if general_text and general_text.strip():
+        hdr_lines.append(f"GENERAL: {general_text.strip()}")
+    if ref_codes_t12 is not None and len(ref_codes_t12) > 0:
+        hdr_lines.append("VOICE_REF: ")
+    hdr_str = "\n".join(hdr_lines)
+
+    blocks = [text_block_13(tokenizer.encode(hdr_str, add_special_tokens=False), apad)]
+    if ref_codes_t12 is not None and len(ref_codes_t12) > 0:
+        blocks.append(text_block_13([astart], apad))
+        blocks.append(audio_block_13(ref_codes_t12, user_slot))
+        blocks.append(text_block_13([aend], apad))
+    blocks.append(text_block_13(tokenizer.encode("\n<|im_end|>\n<|im_start|>assistant\n", add_special_tokens=False), apad))
+    return torch.cat(blocks, dim=0)
+
+
+def _pad_and_stack_pair(cond_13: torch.Tensor, uncond_13: torch.Tensor, pad_tid: int, apad: int):
+    """Left-pad the shorter [L, 13] sequence so cond & uncond run in ONE batched B=2 forward pass."""
+    lc, lu = int(cond_13.shape[0]), int(uncond_13.shape[0])
+    lmax = max(lc, lu)
+    dev = cond_13.device
+    ids = torch.full((2, lmax, MOSS_N_VQ + 1), apad, dtype=torch.long, device=dev)
+    ids[:, :, 0] = pad_tid
+    am = torch.zeros((2, lmax), dtype=torch.bool, device=dev)
+    pos = torch.zeros((2, lmax), dtype=torch.long, device=dev)
+
+    off_c = lmax - lc
+    ids[0, off_c:] = cond_13
+    am[0, off_c:] = True
+    pos[0, off_c:] = torch.arange(lc, dtype=torch.long, device=dev)
+
+    off_u = lmax - lu
+    ids[1, off_u:] = uncond_13
+    am[1, off_u:] = True
+    pos[1, off_u:] = torch.arange(lu, dtype=torch.long, device=dev)
+    return ids, am, pos, lc, lu
+
+
+class HV18StreamSession:
+    """Stateful per-turn HV 1.8 streaming session implementing `P5` (Header-Only `<VOICE_REF>` + SlidingWindow `W=2`)."""
+
+    def __init__(
+        self,
+        engine: "HV18StreamingEngine",
+        *,
+        language: str,
+        general_text: str,
+        ref_codes_t12: Optional[np.ndarray],
+        window_w: int = 2,
+        cfg_scale: float = 2.0,
+        temperature: float = 0.72,
+        top_p: float = 0.90,
+        top_k: int = 50,
+        stop_thresh: float = 0.42,
+        final_stop_thresh: float = 0.60,
+        decode_first_frames: int = 3,
+        decode_stride_frames: int = 4,
+    ):
+        self.engine = engine
+        self.language = language
+        self.general_text = general_text
+        self.ref_codes = ref_codes_t12
+        self.window_w = max(1, int(window_w))
+        self.cfg_scale = float(cfg_scale)
+        self.use_cfg = self.cfg_scale > 1.0 + 1e-4
+        self.temperature = float(temperature)
+        self.top_p = float(top_p)
+        self.top_k = int(top_k)
+        self.stop_thresh = float(stop_thresh)
+        self.final_stop_thresh = float(final_stop_thresh)
+        self.decode_first_frames = max(2, int(decode_first_frames))
+        self.decode_stride_frames = max(2, int(decode_stride_frames))
+
+        self.dev = engine.device
+        self.model = engine.model
+        self.tok = engine.tokenizer
+        self.apad = int(self.model.config.audio_pad_token_id)
+        self.pad_tid = int(getattr(self.model.config, "pad_token_id", 151643) or 151643)
+        self.assist_slot = int(self.model.config.audio_assistant_slot_token_id)
+        self.astart = int(self.model.config.audio_start_token_id)
+        self.aend = int(self.model.config.audio_end_token_id)
+
+        # Pinned Header-Only <VOICE_REF> prefix (never evicted by SlidingWindow!)
+        self.cond_header = build_streaming_prefix_13(
+            self.tok, self.model.config,
+            language=language, general_text=general_text, ref_codes_t12=ref_codes_t12,
+        ).to(self.dev)
+        self.uncond_header = (
+            build_streaming_prefix_13(
+                self.tok, self.model.config,
+                language=language, general_text="", ref_codes_t12=None,
+            ).to(self.dev)
+            if self.use_cfg
+            else None
+        )
+
+        # SlidingWindow W=2 history of completed chunks: (cond_block_13, uncond_block_13)
+        self.history: Deque[Tuple[torch.Tensor, Optional[torch.Tensor]]] = deque(maxlen=self.window_w)
+        self.chunks_completed = 0
+        self.total_frames = 0
+        self.sw_rebuilds = 0
+        self.first_frame_ms: Optional[float] = None
+
+        # Live KV cache state (batched B=2 when use_cfg else B=1)
+        self.past_kv = None
+        self.kv_am: Optional[torch.Tensor] = None
+        self.pos_c = 0
+        self.pos_u = 0
+        self.prev_tail_codes: Optional[np.ndarray] = None
+
+        self._prefill_from_header_and_history()
+
+    @torch.inference_mode()
+    def _prefill_from_header_and_history(self) -> None:
+        """Prefill KV cache from pinned `<VOICE_REF>` header + last `W` completed chunks."""
+        cond_seq = (
+            torch.cat([self.cond_header, *(h[0] for h in self.history)], dim=0)
+            if self.history
+            else self.cond_header
+        )
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            if self.use_cfg:
+                uncond_seq = (
+                    torch.cat([self.uncond_header, *(h[1] for h in self.history)], dim=0)
+                    if self.history
+                    else self.uncond_header
+                )
+                ids, am, pos, lc, lu = _pad_and_stack_pair(cond_seq, uncond_seq, self.pad_tid, self.apad)
+                out = self.model(input_ids=ids, attention_mask=am, position_ids=pos, use_cache=True)
+                self.past_kv = out.past_key_values
+                self.kv_am = am
+                self.pos_c = lc
+                self.pos_u = lu
+            else:
+                lc = int(cond_seq.shape[0])
+                am = torch.ones((1, lc), dtype=torch.bool, device=self.dev)
+                pos = torch.arange(lc, dtype=torch.long, device=self.dev).unsqueeze(0)
+                out = self.model(input_ids=cond_seq[None], attention_mask=am, position_ids=pos, use_cache=True)
+                self.past_kv = out.past_key_values
+                self.kv_am = am
+                self.pos_c = lc
+                self.pos_u = 0
+
+    def _decode_and_emit(
+        self,
+        new_frames: np.ndarray,
+        on_audio: Callable[[np.ndarray], object],
+        stopped: Optional[Callable[[], bool]] = None,
+    ) -> None:
+        """3-frame (0.24s) overlap-trim causal MOSS-v2 48 kHz decode -> emit only new frames cleanly."""
+        if len(new_frames) == 0 or (stopped is not None and stopped()):
+            return
+        wav = self.engine.decode_with_overlap(new_frames, self.prev_tail_codes)
+        tail_n = min(3, len(new_frames))
+        if self.prev_tail_codes is None:
+            self.prev_tail_codes = new_frames[-tail_n:].copy()
+        else:
+            combined = np.concatenate([self.prev_tail_codes, new_frames], axis=0)
+            self.prev_tail_codes = combined[-3:].copy()
+        if len(wav) > 0 and (stopped is None or not stopped()):
+            on_audio(wav)
+
+    @torch.inference_mode()
+    def synthesize_chunk(
+        self,
+        chunk: HV18TextChunk,
+        on_audio: Callable[[np.ndarray], object],
+        *,
+        stopped: Optional[Callable[[], bool]] = None,
+        max_frames: int = 135,
+    ) -> dict:
+        """Stream one HV 1.8 text chunk into the session, emitting 48 kHz PCM incrementally."""
+        if stopped is not None and stopped():
+            return {"frames": 0, "ttfb_ms": 0.0, "rebuilt_sw": False}
+
+        # Sliding Window W=2 eviction check: once > W chunks have been completed, rebuild KV from
+        # [pinned <VOICE_REF> header + last W=2 chunks] so speaker lock stays flat forever!
+        rebuilt_sw = False
+        if self.chunks_completed > self.window_w:
+            self._prefill_from_header_and_history()
+            self.sw_rebuilds += 1
+            rebuilt_sw = True
+
+        t0 = time.monotonic()
+        t_ids = (
+            [STREAM_EVENT_TOKENS["TEXT_START"]]
+            + self.tok.encode(chunk.rendered_text, add_special_tokens=False)
+            + [STREAM_EVENT_TOKENS["TEXT_END_TAG"]]
+        )
+        if chunk.is_final:
+            t_ids.append(STREAM_EVENT_TOKENS["TEXT_FINAL"])
+        t_ids.append(self.astart)
+        cond_in = text_block_13(t_ids, self.apad).to(self.dev)
+
+        uncond_in = None
+        if self.use_cfg:
+            u_text = strip_inline_directions(chunk.clean_text) or chunk.clean_text
+            u_ids = (
+                [STREAM_EVENT_TOKENS["TEXT_START"]]
+                + self.tok.encode(u_text, add_special_tokens=False)
+                + [STREAM_EVENT_TOKENS["TEXT_END_TAG"]]
+            )
+            if chunk.is_final:
+                u_ids.append(STREAM_EVENT_TOKENS["TEXT_FINAL"])
+            u_ids.append(self.astart)
+            uncond_in = text_block_13(u_ids, self.apad).to(self.dev)
+
+        # Feed chunk text tokens into the live KV cache (batched B=2 if CFG, else B=1)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            if self.use_cfg:
+                c_len, u_len = int(cond_in.shape[0]), int(uncond_in.shape[0])
+                step_max = max(c_len, u_len)
+                step_ids = torch.full((2, step_max, MOSS_N_VQ + 1), self.apad, dtype=torch.long, device=self.dev)
+                step_ids[:, :, 0] = self.pad_tid
+                step_am = torch.zeros((2, step_max), dtype=torch.bool, device=self.dev)
+                step_pos = torch.zeros((2, step_max), dtype=torch.long, device=self.dev)
+
+                # Left-pad the shorter text block inside this step so the final position [-1] is
+                # always AUDIO_START for BOTH branches!
+                off_c = step_max - c_len
+                step_ids[0, off_c:] = cond_in
+                step_am[0, off_c:] = True
+                step_pos[0, off_c:] = torch.arange(self.pos_c, self.pos_c + c_len, dtype=torch.long, device=self.dev)
+
+                off_u = step_max - u_len
+                step_ids[1, off_u:] = uncond_in
+                step_am[1, off_u:] = True
+                step_pos[1, off_u:] = torch.arange(self.pos_u, self.pos_u + u_len, dtype=torch.long, device=self.dev)
+
+                self.kv_am = torch.cat([self.kv_am, step_am], dim=1)
+                out = self.model(
+                    input_ids=step_ids, attention_mask=self.kv_am, position_ids=step_pos,
+                    past_key_values=self.past_kv, use_cache=True,
+                )
+                self.past_kv = out.past_key_values
+                self.pos_c += c_len
+                self.pos_u += u_len
+                h = out.last_hidden_state[:, -1, :]  # [2, D]
+            else:
+                c_len = int(cond_in.shape[0])
+                step_am = torch.ones((1, c_len), dtype=torch.bool, device=self.dev)
+                step_pos = torch.arange(self.pos_c, self.pos_c + c_len, dtype=torch.long, device=self.dev).unsqueeze(0)
+                self.kv_am = torch.cat([self.kv_am, step_am], dim=1)
+                out = self.model(
+                    input_ids=cond_in[None], attention_mask=self.kv_am, position_ids=step_pos,
+                    past_key_values=self.past_kv, use_cache=True,
+                )
+                self.past_kv = out.past_key_values
+                self.pos_c += c_len
+                h = out.last_hidden_state[:, -1, :]  # [1, D]
+
+        n_words = max(1, len(chunk.clean_text.split()))
+        # GRPO v4 standard min_frames=10 (0.80s), relaxed gently only for tiny 1-3 word interjections
+        min_frames = 10 if n_words >= 4 else max(4, 2 * n_words + 2)
+        eff_stop_thresh = self.final_stop_thresh if chunk.is_final else self.stop_thresh
+        dyn_max_frames = min(max_frames, max(45, int(len(chunk.clean_text) * 1.45) + 32))
+
+        local_dtype = self.model.local_transformer.ln_f.weight.dtype
+        use_binary = hasattr(self.model, "_use_binary_local_text_head") and self.model._use_binary_local_text_head()
+        frames: List[List[int]] = []
+        emitted_count = 0
+        chunk_first_ms = -1.0
+
+        for fi in range(dyn_max_frames):
+            if stopped is not None and stopped():
+                break
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                prefix = self.model._global_hidden_to_local(h).to(local_dtype).unsqueeze(1)  # [B, 1, D]
+                lh, lcache = self.model._decode_local_hidden_states_with_cache(prefix)
+                lh0 = lh[:, -1, :]  # [B, D]
+
+                if use_binary:
+                    stop_logits = self.model.local_text_lm_head(lh0).float()  # [B, 2]
+                    if self.use_cfg:
+                        s_cond = stop_logits[0:1]
+                        s_unc = stop_logits[1:2]
+                        s_guided = s_unc + self.cfg_scale * (s_cond - s_unc)
+                    else:
+                        s_guided = stop_logits[0:1]
+                    stop_prob = float(torch.softmax(s_guided, dim=-1)[0, 1].item())
+                    should_stop = (fi >= min_frames) and (stop_prob >= eff_stop_thresh)
+                else:
+                    next_t = int(torch.argmax(self.model.text_lm_head(lh0[0:1]).float(), dim=-1).item())
+                    should_stop = (fi >= min_frames) and (next_t == self.aend)
+
+                if should_stop:
+                    break
+
+                # Sample 12 causal RVQ codebooks with O(12) cached Local Talker
+                frame_codes: List[int] = []
+                cur_lh = lh0
+                for ci in range(MOSS_N_VQ):
+                    logits_c = self.model.audio_lm_heads[ci](cur_lh).float()  # [B, V]
+                    if self.use_cfg:
+                        guided = logits_c[1:2] + self.cfg_scale * (logits_c[0:1] - logits_c[1:2])
+                    else:
+                        guided = logits_c[0:1]
+                    filtered = self.model._filter_logits(
+                        guided / max(1e-3, self.temperature), top_k=self.top_k, top_p=self.top_p,
+                    )
+                    tok_c = int(torch.multinomial(torch.softmax(filtered, dim=-1), num_samples=1).item())
+                    frame_codes.append(tok_c)
+                    if ci < MOSS_N_VQ - 1:
+                        c_emb = self.model.audio_embeddings[ci](
+                            torch.tensor([tok_c], device=self.dev)
+                        ).to(local_dtype).unsqueeze(1)
+                        if self.use_cfg:
+                            c_emb = c_emb.expand(2, -1, -1)
+                        lh_next, lcache = self.model._decode_local_hidden_states_with_cache(
+                            c_emb, past_key_values=lcache,
+                        )
+                        cur_lh = lh_next[:, -1, :]
+
+                if chunk_first_ms < 0:
+                    chunk_first_ms = (time.monotonic() - t0) * 1000.0
+                    if self.first_frame_ms is None:
+                        self.first_frame_ms = chunk_first_ms
+                frames.append(frame_codes)
+
+                # Advance global KV cache with the generated audio frame (batched B=2 or B=1)
+                step_1 = torch.empty((2 if self.use_cfg else 1, 1, MOSS_N_VQ + 1), dtype=torch.long, device=self.dev)
+                step_1[:, 0, 0] = self.assist_slot
+                step_1[:, 0, 1:] = torch.tensor(frame_codes, dtype=torch.long, device=self.dev)
+                if self.use_cfg:
+                    step_am = torch.ones((2, 1), dtype=torch.bool, device=self.dev)
+                    step_pos = torch.tensor([[self.pos_c], [self.pos_u]], dtype=torch.long, device=self.dev)
+                    self.pos_c += 1
+                    self.pos_u += 1
+                else:
+                    step_am = torch.ones((1, 1), dtype=torch.bool, device=self.dev)
+                    step_pos = torch.tensor([[self.pos_c]], dtype=torch.long, device=self.dev)
+                    self.pos_c += 1
+                self.kv_am = torch.cat([self.kv_am, step_am], dim=1)
+                out = self.model(
+                    input_ids=step_1, attention_mask=self.kv_am, position_ids=step_pos,
+                    past_key_values=self.past_kv, use_cache=True,
+                )
+                self.past_kv = out.past_key_values
+                h = out.last_hidden_state[:, -1, :]
+
+            # Stream PCM live every `decode_first_frames` (for TTFB) then every `decode_stride_frames`!
+            unemitted = len(frames) - emitted_count
+            threshold = self.decode_first_frames if (self.total_frames == 0 and emitted_count == 0) else self.decode_stride_frames
+            if unemitted >= threshold:
+                batch_np = np.asarray(frames[emitted_count:], dtype=np.uint16)
+                self._decode_and_emit(batch_np, on_audio, stopped)
+                emitted_count = len(frames)
+
+        # Emit any remaining tail frames of this chunk
+        if len(frames) > emitted_count and (stopped is None or not stopped()):
+            batch_np = np.asarray(frames[emitted_count:], dtype=np.uint16)
+            self._decode_and_emit(batch_np, on_audio, stopped)
+
+        # Feed `<|audio_end|>` to close the chunk cleanly in the live KV cache + record in SlidingWindow W=2
+        if stopped is None or not stopped():
+            end_13 = text_block_13([self.aend], self.apad).to(self.dev)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                if self.use_cfg:
+                    end_b = end_13.unsqueeze(0).expand(2, -1, -1)
+                    step_am = torch.ones((2, 1), dtype=torch.bool, device=self.dev)
+                    step_pos = torch.tensor([[self.pos_c], [self.pos_u]], dtype=torch.long, device=self.dev)
+                    self.pos_c += 1
+                    self.pos_u += 1
+                else:
+                    end_b = end_13.unsqueeze(0)
+                    step_am = torch.ones((1, 1), dtype=torch.bool, device=self.dev)
+                    step_pos = torch.tensor([[self.pos_c]], dtype=torch.long, device=self.dev)
+                    self.pos_c += 1
+                self.kv_am = torch.cat([self.kv_am, step_am], dim=1)
+                out = self.model(
+                    input_ids=end_b, attention_mask=self.kv_am, position_ids=step_pos,
+                    past_key_values=self.past_kv, use_cache=True,
+                )
+                self.past_kv = out.past_key_values
+
+            # Store completed chunk for SlidingWindow W=2 history rebuilds
+            frames_np = np.asarray(frames, dtype=np.uint16) if frames else np.zeros((0, MOSS_N_VQ), dtype=np.uint16)
+            audio_13 = audio_block_13(frames_np, self.assist_slot).to(self.dev) if len(frames_np) else torch.empty((0, MOSS_N_VQ + 1), dtype=torch.long, device=self.dev)
+            cond_chunk_full = torch.cat([cond_in, audio_13, end_13], dim=0)
+            uncond_chunk_full = torch.cat([uncond_in, audio_13, end_13], dim=0) if self.use_cfg else None
+            self.history.append((cond_chunk_full, uncond_chunk_full))
+            self.chunks_completed += 1
+            self.total_frames += len(frames)
+
+        return {
+            "frames": len(frames),
+            "dur_s": round(len(frames) / MOSS_FPS, 2),
+            "ttfb_ms": round(max(0.0, chunk_first_ms), 1),
+            "rebuilt_sw": rebuilt_sw,
+        }
+
+
+class HV18StreamingEngine:
+    """Resident BF16 Humaneness Voice 1.8 Streaming GRPO-v4-FullFT engine."""
+
+    def __init__(self, model_dir: Path, processor_with_codec, *, device: str = "cuda:0"):
+        from transformers import AutoModel, AutoTokenizer
+        from transformers.dynamic_module_utils import get_class_from_dynamic_module
+
+        self.model_dir = Path(model_dir)
+        self.device = torch.device(device)
+        self.sr = SR_48K
+        self.window_w = int(os.getenv("ROBBY_HV18_WINDOW_W", "2"))
+        self.cfg_scale = float(os.getenv("ROBBY_HV18_CFG", "2.0"))
+        self.temperature = float(os.getenv("ROBBY_HV18_TEMP", "0.72"))
+        self.top_p = float(os.getenv("ROBBY_HV18_TOP_P", "0.90"))
+        self.top_k = int(os.getenv("ROBBY_HV18_TOP_K", "50"))
+        self.stop_thresh = float(os.getenv("ROBBY_HV18_STOP_THRESH", "0.42"))
+        self.final_stop_thresh = float(os.getenv("ROBBY_HV18_FINAL_STOP_THRESH", "0.60"))
+
+        t0 = time.monotonic()
+        self.tokenizer = AutoTokenizer.from_pretrained(str(self.model_dir), trust_remote_code=True, local_files_only=True)
+        self.model = AutoModel.from_pretrained(
+            str(self.model_dir), trust_remote_code=True,
+            dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True,
+        ).to(self.device).eval()
+        self.model.requires_grad_(False)
+
+        # Share the already-loaded MOSS-Audio-Tokenizer-v2 codec (zero extra codec VRAM!)
+        Processor = get_class_from_dynamic_module("processing_moss_tts.MossTTSLocalProcessor", str(self.model_dir))
+        self.proc = Processor(
+            tokenizer=self.tokenizer,
+            audio_tokenizer=processor_with_codec.audio_tokenizer,
+            model_config=self.model.config,
+        )
+        self._ref_cache: dict[Path, np.ndarray] = {}
+        LOG.info(
+            "[hv18] Loaded Humaneness-Voice-1.8-Streaming-GRPO-v4-FullFT in %.1fs (Header-Only VOICE_REF + SW W=%d, CFG=%.1f)",
+            time.monotonic() - t0, self.window_w, self.cfg_scale,
+        )
+
+    @torch.inference_mode()
+    def reference_codes(self, ref_wav_path: Optional[Path]) -> Optional[np.ndarray]:
+        if ref_wav_path is None:
+            return None
+        key = Path(ref_wav_path).resolve()
+        if key not in self._ref_cache:
+            wav, sr = sf.read(str(key), dtype="float32", always_2d=True)
+            wav = wav.mean(axis=1)
+            if sr != SR_48K:
+                import torchaudio
+                wav = torchaudio.functional.resample(torch.from_numpy(wav).unsqueeze(0), sr, SR_48K)[0].numpy()
+            # Keep 5.04-14.96s clean reference audio cropped BEFORE encoding
+            wav = wav[: int(14.96 * SR_48K)]
+            codes = self.proc.encode_audios_from_wav([torch.from_numpy(wav.copy())], sampling_rate=SR_48K, n_vq=MOSS_N_VQ)[0]
+            if isinstance(codes, torch.Tensor):
+                codes = codes.detach().cpu().numpy()
+            if codes.ndim == 2 and codes.shape[0] == MOSS_N_VQ and codes.shape[1] != MOSS_N_VQ:
+                codes = codes.T
+            self._ref_cache[key] = codes[:187].astype(np.uint16)
+        return self._ref_cache[key]
+
+    @torch.inference_mode()
+    def decode_with_overlap(self, new_frames: np.ndarray, prev_tail: Optional[np.ndarray]) -> np.ndarray:
+        """3-frame (0.24s) overlap-trim MOSS-Audio-Tokenizer-v2 decode for click-free streaming."""
+        if len(new_frames) == 0:
+            return np.zeros((0,), dtype=np.float32)
+        if prev_tail is not None and len(prev_tail) > 0:
+            n_prev = len(prev_tail)
+            cat = np.concatenate([prev_tail, new_frames], axis=0)
+            wav = self.proc.decode_audio_codes(
+                [torch.from_numpy(cat.astype(np.int64)).to(self.device)], return_stereo=False,
+            )[0].float().cpu().numpy().reshape(-1)
+            trim = n_prev * SAMPLES_PER_FRAME
+            return np.clip(wav[trim:], -1.0, 1.0)
+        wav = self.proc.decode_audio_codes(
+            [torch.from_numpy(new_frames.astype(np.int64)).to(self.device)], return_stereo=False,
+        )[0].float().cpu().numpy().reshape(-1)
+        return np.clip(wav, -1.0, 1.0)
+
+    def new_session(
+        self,
+        *,
+        language: str,
+        style: str = "warm",
+        pace: str = "normal",
+        reference_path: Optional[Path] = None,
+        general_text: Optional[str] = None,
+    ) -> HV18StreamSession:
+        gen = general_header_for(style, pace) if general_text is None else general_text
+        ref = self.reference_codes(reference_path)
+        return HV18StreamSession(
+            self,
+            language=language,
+            general_text=gen,
+            ref_codes_t12=ref,
+            window_w=self.window_w,
+            cfg_scale=self.cfg_scale,
+            temperature=self.temperature,
+            top_p=self.top_p,
+            top_k=self.top_k,
+            stop_thresh=self.stop_thresh,
+            final_stop_thresh=self.final_stop_thresh,
+        )
