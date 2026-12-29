@@ -27,12 +27,12 @@ class _DummyTokenizer:
 
 
 class HV18StreamingTests(unittest.TestCase):
-    def test_chunker_streams_chunk0_fast_and_coalesces_later_commas(self):
+    def test_chunker_preserves_sentences_and_emits_cues_every_chunk(self):
         chunker = HV18InputChunker(allowed_paces={"normal"})
         text = (
-            "[warm] Hallo Christoph, schön dich zu hören! "
-            "Wir testen heute das neue Streaming-Modell, das direkt beim Sprechen mitdenkt, "
-            "und achten dabei auf ganz flüssige Übergänge ohne abgehackte Pausen."
+            "[warm] Hallo Christoph, ich freue mich wirklich sehr dich heute zu hören! "
+            "Wir testen jetzt das neue Streaming-Modell, das ganze Sätze flüssig zusammenhält. "
+            "So klingen die Übergänge völlig natürlich und ohne abgehackte Pausen."
         )
         emitted = []
         # Stream token-by-token (3-char deltas) like live LLM SSE
@@ -40,10 +40,11 @@ class HV18StreamingTests(unittest.TestCase):
             emitted.extend(chunker.feed(text[i : i + 3]))
         emitted.extend(chunker.feed(final=True))
 
-        self.assertGreaterEqual(len(emitted), 3)
-        # Chunk 0 flushes fast at the early comma ("Hallo Christoph,") for low TTFB
-        self.assertLessEqual(len(emitted[0].clean_text.split()), 6)
-        self.assertIn("(", emitted[0].rendered_text)
+        self.assertEqual(len(emitted), 3)
+        # Every chunk receives a vivid English inline cue (GRPO v4 convention)
+        for ch in emitted:
+            self.assertIn("(", ch.rendered_text)
+            self.assertEqual(strip_inline_directions(ch.rendered_text), ch.clean_text)
         self.assertTrue(emitted[0].direction_changed)
         # Terminal chunk gets is_final=True for TEXT_FINAL + final_stop_thresh
         self.assertTrue(emitted[-1].is_final)
@@ -52,6 +53,29 @@ class HV18StreamingTests(unittest.TestCase):
         joined = " ".join(c.clean_text for c in emitted)
         self.assertIn("Hallo Christoph,", joined)
         self.assertTrue(joined.endswith("abgehackte Pausen."))
+
+    def test_chunker_fast_clause_c0_on_long_opening_sentence(self):
+        chunker = HV18InputChunker(allowed_paces={"normal"})
+        text = (
+            "[storytelling] Die alte Straßenbahn Nummer sieben fuhr schon seit zwanzig Jahren "
+            "dieselbe Runde durch die Stadt, bis sie eines Morgens einfach nach links abbog. "
+            "Alle Fahrgäste lachten vergnügt."
+        )
+        emitted = []
+        for i in range(0, len(text), 3):
+            emitted.extend(chunker.feed(text[i : i + 3]))
+        emitted.extend(chunker.feed(final=True))
+        # Chunk 0 flushes cleanly at the natural comma (>=6w) for low TTFA; final sentence stays whole!
+        self.assertTrue(emitted[0].clean_text.endswith("Stadt,"))
+        self.assertEqual(emitted[-1].clean_text, "Alle Fahrgäste lachten vergnügt.")
+
+    def test_chunker_slow_pace_adds_native_duration_hint(self):
+        chunker = HV18InputChunker(allowed_paces={"normal", "slow"})
+        out = list(chunker.feed("[warm] [slow] Wenn wir morgen früh losfahren, schaffen wir es ganz entspannt.", final=True))
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0].pace, "slow")
+        self.assertIn("seconds duration", out[0].rendered_text)
+        self.assertEqual(strip_inline_directions(out[0].rendered_text), out[0].clean_text)
 
     def test_chunker_gates_pace_and_formats_bursts(self):
         # Disallowed [slow] must be gated back to normal
