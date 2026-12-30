@@ -670,3 +670,39 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   2. **Lautstärke-Normalisierung (`-13 LUFS`) bringt einen riesigen Sprung!** Obwohl `chris-ref+.mp3` einmal kurz `+0,1 dB` peakte, lag der deutsche Sprachkörper bei leisen `-24,6 dB` RMS. Das Anheben auf `-13 LUFS` (`-13,9 dB` RMS) steigerte **`WSpk +0,051` (`0,785 → 0,836`)**, **`EId +0,031` (`0,880 → 0,911`)**, **`ETb +0,053` (`0,878 → 0,931`)**, **`Genuineness +0,26` (`4,66 → 4,92`)** und die Ausgabe-Lautheit um **`+4,9 dB`** (`-20,7 → -15,8 dB`). **`2× + Laut`** erzielte die höchste Natürlichkeit im gesamten Feld (**`Gen 4,96`**, `EId 0,922`, `ETb 0,931`, spürbar druckvoll & voll vom ersten Wort bis zum Ende).
   3. **Akustik- & EMO-Nuance:** HV 1.8 klont die Raumakustik und kleine Gesprächs-„ähms“ aus `chris-ref+.mp3` originalgetreu mit (`Gen 4,7–4,96` extrem menschlich, `PQ 6,8–7,2` vs. `7,7` bei der entrauschten Studio-Ref `chris_alt`). Bei extremem Contrastive-Acting (`EMO`) begrenzt `contrastive_profile_for` die `<VOICE_REF>` aktuell auf `100 fr` (`8 s`), sodass 2×/3× vor allem bei normaler/ruhiger Sprache greift (beim Extrem-Schreien erzielte `09_chris_neu_3x_orig_36s` `EId 0,781 / ETb 0,797`, während `-13 LUFS` beim Schreien die `PQ` auf `7,68–7,82` anhob).
 - **Live in der Webdemo (`speech.py`, `static/index.html`):** Alle 6 neuen Christoph-Varianten (`chris_neu`, `chris_neu_loud`, `chris_neu_2x`, `chris_neu_2x_loud`, `chris_neu_3x`, `chris_neu_unique30s`) sind neben `chris` (alt) und den übrigen 5 Stimmen (**12 Sprecher insgesamt**) direkt im Dropdown umschaltbar und beim Start vorgewärmt.
+
+
+---
+
+## 26. SIDON v0.1 Speech Restoration + flüssiges Deutsch-Subset & Hybrid-Kombination für „Christoph“ (2026-12-30)
+
+- **Ursachenanalyse (warum `chris_neu` zögerlich/„äh“-lastig und anders als `chris_alt` klang):**
+  1. In `chris-ref+.mp3` enthält der zuvor genutzte Ausschnitt `00:20,6–00:32,6` echtes spontanes Nachdenken (*„Ich — äh — das Universum… also ich — ich liebe es total, wenn — ähm — man darüber nachdenkt… wie — wie faszinierend…“*) samt Raumhall & leichtem Hintergrundgeräusch — und HV 1.8 klont sowohl Raumakustik als auch Zögerlichkeit/Fülllaute (`äh`/`ähm`) direkt aus dem `<VOICE_REF>`-Header mit!
+  2. Gleichzeitig war das alte `chris-ref-enhanced.wav` bereits trocken-studioentrauscht und absolut flüssig, wodurch die beiden Referenzen akustisch stark voneinander abwichen.
+- **Lösung mit SIDON v0.1 (`sarulab-speech/sidon-v0.1`, MIT, 48 kHz Restoration):**
+  - Sowohl `chris-ref+.mp3` (`60,31 s`, `1,38 s` GPU-Laufzeit) als auch `chris-ref-enhanced.wav` (`7,51 s`) wurden mit den offiziellen TorchScript-Checkpoints (`feature_extractor_cuda.pt` + `decoder_cuda.pt`, `sarulab-speech/Sidon`) auf **48 kHz Studioqualität** restauriert (`chris_ref_plus_sidon48k.wav` / `chris_ref_old_sidon48k.wav`). Ergebnis im Hörtest: **100% Raumhall & Hintergrundgeräusche entfernt**, beide Aufnahmen klingen danach wie dieselbe Person im selben Studio!
+  - Aus `chris_ref_plus_sidon48k.wav` wurden per Wort-Timestamps & Stille-Tälern ausschließlich **100% flüssige, warme, sichere deutsche Sätze ohne „äh“/„ähm“/Stotterer** chirurgisch (mit Cosine-Fades) ausgeschnitten und in `/root/voice-assistant/assets/speakers/chris_sidon/` (ohne Überschreiben bestehender Dateien) auf `-13 LUFS / -0,8 dBTP` normalisiert:
+    - `1,24–4,70 s`: *„Hallo, guten Tag, ich freue mich total, dich kennenzulernen.“*
+    - `20,96–22,58 s`: *„das Universum ist wunderbar.“*
+    - `33,54–38,48 s`: *„Und ich liebe meine Familie, ich liebe meine Kinder, ich liebe sogar meine Frau.“*
+    - `45,88–48,72 s`: *„Und ich denk, das gehört dazu zum Leben.“*
+    - `57,30–60,08 s`: *„das Leben als eine riesige Abenteuerreise ansieht.“*
+  - Zusätzlich wurden **Hybrid-Referenzen** gebaut, die das flüssige alte Studio-Greeting (*„Hallo, hier ist Christoph. Ich wünsche dir einen wunderschönen guten Morgen. Das Leben ist wirklich schön.“*) mit den neuen SIDON-restaurierten Sätzen verbinden.
+- **Kontrollierter 9-Varianten-HV-1.8-Benchmark (`/mnt/block-storage/humaneness/hv18_ablation_study/ablate_chris_sidon.py`, Report `chris_sidon_report.json`, WAVs in `wavs_chris_sidon/`, 2 × 3 deutsche Dialogsätze, bewertet gegen ungesehenes Christoph-Segment `25,0–33,5 s + 49,0–56,0 s`):**
+
+| Variante | Ref (s) | WSpk (Unseen SIDON) | WSpk (Alt) | EARS ID | EARS Timbre | PQ | Gen | DNS | WER |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `01_base_chris_alt` (altes Studio-Ref) | 7,4 | 0,580 | 0,817 | 0,602 | 0,736 | 7,77 | 3,73 | 3,50 | 0,0% |
+| `02_base_chris_neu_2x_loud` (roh, zögerlich) | 24,1 | 0,750 | 0,576 | 0,873 | 0,887 | 6,92 | 4,92 | 3,25 | 1,2% |
+| `04_sidon_fluent_loud` (3 Kernsätze) | 11,7 | 0,697 | 0,685 | 0,820 | 0,870 | 7,85 | 4,15 | 3,49 | 0,0% |
+| `05_sidon_fluent_2x_loud` (3 Kernsätze 2×) | 23,7 | 0,704 | 0,715 | 0,808 | 0,868 | **7,87** | 4,10 | **3,50** | 0,0% |
+| **`06_sidon_fluent_rich_loud` (5 flüssige Sätze)** | 16,6 | **0,776** | 0,675 | **0,875** | **0,912** | 7,76 | 3,94 | 3,42 | **0,0%** |
+| **`08_sidon_hybrid_oldraw_loud` (Alt roh + Neu SIDON)** | 18,8 | 0,739 | **0,767** | 0,805 | 0,868 | 7,78 | 3,92 | 3,43 | **0,0%** |
+| **`09_sidon_hybrid_rich_loud` (Alt SIDON + Neu SIDON)** | 20,7 | **0,776** | **0,740** | 0,859 | **0,910** | **7,77** | 4,00 | 3,40 | **0,0%** |
+
+- **Direkte Hörprüfung (7 generierte HV-1.8-WAVs via `read_file` abgehört):**
+  - `02_base_chris_neu_2x_loud` fügte spontan *„äh“* und *„ähm“* plus Raumhall ein (*„heute wird äh wirklich ein großartiger Tag… ähm manchmal“*).
+  - **`09_sidon_hybrid_rich_loud` (Empfohlen, live als `chris_sidon_hybrid`)** eliminierte Zögerlichkeit, Fülllaute und Hall vollständig (`PQ 6,92 → 7,77`, **`+0,85` PQ!**), klang flüssig, locker, warm und absolut lebendig — und verbindet die Stimmsignatur beider Aufnahmen (`WSpkSid 0,776`, `WOld 0,740`, `ETb 0,910`, `WER 0,0%`).
+  - **`06_sidon_fluent_rich_loud` (live als `chris_sidon_fluent`)** erreichte die höchste reine `chris-ref+`-Ähnlichkeit (`EId 0,875`, `ETb 0,912`, `PQ 7,76`, `WER 0,0%`), komplett ohne „äh“, minimal ruhiger im Erzähltempo.
+  - **`08_sidon_hybrid_oldraw_loud` (live als `chris_sidon_hybrid_raw`)** kombiniert das unveränderte alte Studio-Ref direkt mit SIDON-Neu (`WOld 0,767`, `PQ 7,78`, `WER 0,0%`).
+- **Live in der Webdemo (`speech.py`, `static/index.html`):** Alle 3 neuen SIDON-Varianten sind neben den bisherigen Referenzen (15 Stimmen gesamt) direkt im Dropdown auswählbar und vorgewärmt.
