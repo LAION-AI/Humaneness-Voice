@@ -162,7 +162,13 @@ class Session:
         self.busy = False
         self.searching = False
         self.rendered = None
+        self.negative_cue = ""
+        self.cap_stop = False
         self.pace = "normal"
+
+    @property
+    def stop_scale(self):
+        return min(self.cfg.cfg, 2.0) if self.cap_stop else self.cfg.cfg
 
     def prefill(self, blocks):
         m = self.engine.model
@@ -184,7 +190,7 @@ class Session:
         local = {}
         h = m.talk(x, local)
         if can_stop:
-            prob = mx.softmax(guided(m.stop_logits(h), cfg.cfg))[1].item()
+            prob = mx.softmax(guided(m.stop_logits(h), self.stop_scale))[1].item()
             if prob >= threshold:
                 return None
         codes = []
@@ -210,7 +216,7 @@ class Session:
         rendered = self.rendered
         blocks = [chunk(tok, rendered or text, "" if rendered else cue, final)]
         if len(self.headers) == 2:
-            blocks.append(chunk(tok, text, "", final))
+            blocks.append(chunk(tok, text, self.negative_cue, final))
         self.busy = True
         success = False
         try:

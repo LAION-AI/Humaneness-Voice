@@ -72,6 +72,12 @@ def options():
         "--chorus", nargs="?", type=int, const=4, default=1, choices=(1, 2, 3, 4)
     )
     p.add_argument("--adaptive", action="store_true")
+    p.add_argument(
+        "--contrastive",
+        action="store_true",
+        help="Enable adaptive profiles, stop guidance cap and history resets. "
+        "A reference enables opposing prompts for strong styles.",
+    )
     p.add_argument("--style", choices=sorted(STYLES))
     p.add_argument("--pace", choices=sorted(PACES))
     p.add_argument("--effect", choices=sorted(EFFECTS))
@@ -89,6 +95,7 @@ def options():
     a = p.parse_args()
     if a.mode == "baseline" and (
         a.adaptive
+        or a.contrastive
         or a.style
         or a.pace
         or a.effect
@@ -162,6 +169,7 @@ def main():
             pace=a.pace,
             effect=a.effect,
             adaptive=a.adaptive,
+            contrastive=a.contrastive,
             first=a.first,
             stride=a.stride,
             metadata=a.metadata,

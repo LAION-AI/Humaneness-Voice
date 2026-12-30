@@ -220,6 +220,143 @@ class Protocol(unittest.TestCase):
                 verify(folder / "tokenizer.json", "0" * 64)
 
 
+class ContrastTests(unittest.TestCase):
+    def performer(self, *, cfg=2, placement="header", reference=True, enabled=True):
+        engine = SimpleNamespace(
+            tok=TestTokenizer(),
+            codec=SimpleNamespace(make_streaming_decoder=lambda **kw: object()),
+            reference=lambda _: mx.zeros((120, 12), dtype=mx.int32),
+        )
+        engine.session = lambda settings: Session(engine, settings)
+        return Performance(
+            engine,
+            Settings(cfg=cfg, window=0),
+            object() if reference else None,
+            placement=placement,
+            transcript="Hello." if placement != "header" else None,
+            contrastive=enabled,
+        )
+
+    def test_profile_priority_and_bounds(self):
+        for text, bucket, scale, cap in [
+            ("[warm]", "calm", 2, None),
+            ("[formal]", "mod", 2.2, None),
+            ("[sad]", "mod", 2.4, 63),
+            ("[whisper]", "whisper", 2.5, 100),
+            ("[asmr] [shriek]", "scream", 2.9, 100),
+            ("[fear] [sob]", "cry", 2.6, 100),
+            ("[surprised]", "fear", 2.6, 100),
+            ("[rant]", "anger", 2.6, 100),
+            ("[amused] [chuckle]", "laugh", 2.7, 100),
+            ("[relieved] [sigh]", "relief", 2.5, 100),
+        ]:
+            with self.subTest(text=text):
+                event, info = self.performer().prepare(Event(text + " Yes."))
+                self.assertEqual(event.text, "Yes.")
+                self.assertEqual(
+                    (info["bucket"], info["cfg"], info["header_cap"]),
+                    (bucket, scale, cap),
+                )
+                self.assertEqual(info["stop_cfg"], 2)
+                self.assertFalse(info["pivot"])
+        p = self.performer(cfg=3.2)
+        self.assertEqual(p.prepare(Event("Hi", style="shout"))[1]["cfg"], 3.2)
+
+    def test_reference_and_clean_words(self):
+        for placement in ("header", "dual", "in-stream"):
+            p = self.performer(placement=placement)
+            event, info = p.prepare(Event("[whisper] Stay here."))
+            self.assertTrue(info["negative"])
+            self.assertEqual(event.text, "Stay here.")
+            s = p.session
+            pos, neg = [h[:, 0].tolist() for h in s.headers]
+            self.assertEqual(pos.count(USER), 0 if placement == "in-stream" else 100)
+            self.assertEqual(pos.count(ASSIST), 0 if placement == "header" else 120)
+            self.assertEqual(neg.count(USER), 100)
+            self.assertNotIn(ASSIST, neg)
+            self.assertIn(b"GENERAL: loud", bytes(neg[: neg.index(START)]))
+            self.assertIn("broadcast", s.negative_cue)
+            # Capture the actual text branches before sampling.
+            blocks = []
+            s.prefill = blocks.extend
+            s.frame = lambda *args: None
+            list(s.codes(event.text, final=True))
+            self.assertIn(b"broadcast", bytes(blocks[1][1:-3, 0].tolist()))
+            self.assertNotIn(b"broadcast", bytes(blocks[0][1:-3, 0].tolist()))
+
+    def test_stop_and_audio_guidance_are_independent(self):
+        # At scale 2 the second logit loses. At 2.9 it wins decisively.
+        logits = mx.array([[0.0, -30.0], [0.0, -50.0]])
+        model = SimpleNamespace(
+            talk=lambda x, cache: x,
+            stop_logits=lambda x: logits,
+            code_logits=lambda x, i: logits,
+            audio=[mx.zeros((2, 1)) for _ in range(12)],
+        )
+        s = Session(
+            SimpleNamespace(tok=TestTokenizer(), model=model),
+            Settings(cfg=2.9, top_k=1),
+        )
+        x = mx.zeros((2, 1, 1))
+        self.assertIsNone(s.frame(x, True, 0.5))
+        s.cap_stop = True
+        self.assertEqual(s.frame(x, True, 0.5).tolist(), [1] * 12)
+
+    def test_fallback(self):
+        for p in (self.performer(reference=False), self.performer(cfg=1)):
+            _, info = p.prepare(Event("Hello", style="shout"))
+            self.assertFalse(info["negative"])
+            s = p.session
+            self.assertEqual(s.negative_cue, "")
+            if p.ref is None:
+                self.assertEqual(
+                    s.headers[1].tolist(),
+                    header(s.engine.tok, s.cfg, neutral=True).tolist(),
+                )
+            else:
+                self.assertEqual((len(s.headers), s.stop_scale), (1, 1))
+
+    def test_pivot_preserves_reference_and_decoder(self):
+        p = self.performer(placement="dual")
+        decoder, s = p.stream.decoder, p.session
+        for style, pivot in [
+            ("warm", False),
+            ("whisper", True),
+            ("asmr", False),
+            ("shout", True),
+            ("angry", False),
+            ("relieved", True),
+            ("elation", False),
+            ("fear", True),
+            ("crying", True),
+            ("warm", True),
+        ]:
+            s.history.append(["prior", "prior"])
+            s.cache = [{}, {}]
+            _, info = p.prepare(Event("Hi.", style=style))
+            self.assertEqual(info["pivot"], pivot, style)
+            self.assertEqual(len(s.history) == 0, pivot)
+            if pivot:
+                self.assertIsNone(s.cache)
+            self.assertEqual(s.headers[0][:, 0].tolist().count(ASSIST), 120)
+            self.assertIs(p.stream.decoder, decoder)
+            s.completed += 1
+        self.assertFalse(s.negative_cue)
+
+    def test_transient_effect_and_legacy(self):
+        p = self.performer()
+        p.prepare(Event("Hi.", effect="gasp"))
+        p.session.completed += 1
+        _, info = p.prepare(Event("Okay."))
+        self.assertEqual(
+            (info["bucket"], info["pivot"], info["negative"]), ("calm", True, False)
+        )
+        p = self.performer(enabled=False)
+        p.prepare(Event("Hi.", style="shout"))
+        self.assertEqual(p.session.stop_scale, 2.6)
+        self.assertFalse(p.session.negative_cue)
+
+
 class PerformanceTests(unittest.TestCase):
     tok = TestTokenizer()
 

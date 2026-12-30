@@ -95,7 +95,7 @@ def check_pipe():
         )
 
 
-def check_audio(with_search):
+def check_audio(with_search, contrastive=False):
     from engine import Engine, Settings, baseline
     from performance import Performance
     from streaming import Event
@@ -130,7 +130,13 @@ def check_audio(with_search):
         sf.write(ref, wave, 48000, subtype="PCM_24")
         samples = reference_audio(ref, True)
     performer = Performance(
-        engine, Settings(window=0), samples, placement="dual", chorus=2, metadata=True
+        engine,
+        Settings(window=0),
+        samples,
+        placement="dual",
+        chorus=2,
+        metadata=True,
+        contrastive=contrastive,
     )
     assert performer.automatic
     events = [
@@ -154,6 +160,10 @@ def check_audio(with_search):
         for audio, part in parts:
             ref_wave = np.asarray(decoder.decode_frames(part)).mean(axis=1)
             np.testing.assert_allclose(ref_wave, audio, atol=1e-6)
+    if contrastive:
+        first, second = performer.records
+        assert first["negative"] and first["stop_cfg"] == 2.0
+        assert second["pivot"] and not second["negative"]
     print("PASS dual reference, two Chorus decisions and winner-only replay")
 
 
@@ -162,6 +172,11 @@ if __name__ == "__main__":
         raise RuntimeError("Run without -O to enable assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--with-search", action="store_true")
+    parser.add_argument(
+        "--contrastive",
+        action="store_true",
+        help="Run the optional search test with opposing prompts and a history reset",
+    )
     args = parser.parse_args()
     check_pipe()
-    check_audio(args.with_search)
+    check_audio(args.with_search or args.contrastive, args.contrastive)

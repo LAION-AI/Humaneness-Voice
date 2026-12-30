@@ -66,7 +66,23 @@ python generate.py stream --placement in-stream --reference-wav home.wav \
   --text '[fear] Are you sure? [elation] [giggle] Are you sure?' --output acting.wav
 ```
 
-Use `--adaptive` for inline tags, or set `style`, `pace` and `effect` in JSON events. Styles and paces persist until changed. Effects apply once. Put style and pace tags at phrase starts. Adaptive profiles adjust guidance, temperature, general direction and header reference length. The neutral guidance branch and word scoring see the clean words. Run `python generate.py stream --help` for choices.
+Use `--adaptive` for inline tags, or set `style`, `pace` and `effect` in JSON events. Styles and paces persist until changed. Effects apply once. Put style and pace tags at phrase starts. Adaptive profiles adjust guidance, temperature, general direction and header reference length. By default, the neutral guidance branch and word scoring see the clean words. Run `python generate.py stream --help` for choices.
+
+## Optional contrastive acting
+
+Use `--contrastive` in stream mode to enable adaptive directions and the three controls from [LAION’s v4 acting update](https://github.com/LAION-AI/Humaneness-Voice/commit/07605a7840a6c7dd5b92d3c2353f2ffc9d6868ac). The opposing prompts and profile settings come from LAION. The MLX implementation retains this example’s positive cues and reference layouts.
+
+```sh
+python generate.py stream --contrastive --placement dual --reference-wav home.wav \
+  --reference-text 'We finally made it home.' --metadata \
+  --text '[whisper] Can you hear me? [shout] I am over here!' --output change.wav
+```
+
+- Strong directions such as whisper and shout use an opposing prompt in the comparison branch with up to 100 frames of the voice reference. The selected placement controls the positive branch. Without a reference the comparison stays neutral. With `--cfg 1` there is only one branch.
+- The stop decision uses guidance up to 2.0. Audio sampling keeps the selected strength, for example 2.9 for a shout.
+- Abrupt transitions clear previous generated phrases and their attention caches before sampling. This also applies with `--window 0`. The voice reference and continuous audio decoder survive. Shouting and anger share a regime, so switching between them retains history.
+
+Chorus scores only the spoken words. Inspect `bucket`, `negative`, `stop_cfg` and `pivot` in the metadata for each phrase. Delivery and word accuracy can vary. Use `--adaptive` alone for the original behavior.
 
 ## Optional Chorus Search
 
@@ -90,6 +106,7 @@ python integration.py
 # After installing optional scorer data
 python assets.py --with-search --check-only
 python integration.py --with-search
+python integration.py --contrastive
 ```
 
 The numerical check compares a fixed first frame and forced code history with NumPy FP32. The pipe test waits for PCM before sending the last phrase. The integration checks also compare single-event codes and waveforms. The optional test synthesizes a reference, runs two Chorus decisions and independently replays the winners through a fresh streaming decoder. Sampling can vary across hardware and versions.

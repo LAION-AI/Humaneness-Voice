@@ -9,7 +9,7 @@ import mlx.core as mx
 import numpy as np
 
 from engine import ASSIST, END, audio_rows, chunk, header, text_rows
-from profiles import Profile, direct
+from profiles import NEGATIVE, Profile, abrupt, direct
 from streaming import Stream
 from verifier import Verifier, Whisper, audio16
 
@@ -21,7 +21,7 @@ def prior(tok, transcript, codes):
     )
 
 
-def headers(tok, cfg, reference, placement, history, cap):
+def headers(tok, cfg, reference, placement, history, cap, negative=""):
     if placement not in ("header", "in-stream", "dual"):
         raise ValueError("Unknown placement")
     hdr = None if placement == "in-stream" or reference is None else reference[:cap]
@@ -30,7 +30,13 @@ def headers(tok, cfg, reference, placement, history, cap):
         if history is None:
             raise ValueError("Missing reference history")
         cond = mx.concatenate([cond, history])
-    return [cond] + ([header(tok, cfg, neutral=True)] if cfg.cfg > 1 else [])
+    if cfg.cfg == 1:
+        return [cond]
+    if negative and reference is not None:
+        # Only the comparison header gets this direction. No prior speech here.
+        other = replace(cfg, instruction=negative)
+        return [cond, header(tok, other, reference[:cap])]
+    return [cond, header(tok, cfg, neutral=True)]
 
 
 def fork(stream, key, temperature):
@@ -102,6 +108,7 @@ class Performance:
         pace=None,
         effect=None,
         adaptive=False,
+        contrastive=False,
         first=3,
         stride=6,
         metadata=False,
@@ -122,7 +129,8 @@ class Performance:
         self.records = []
         self.profile = Profile(style or "neutral", pace or "normal")
         self.effect = effect
-        self.active = bool(adaptive or style or pace or effect)
+        self.contrastive = contrastive
+        self.active = bool(adaptive or contrastive or style or pace or effect)
         self.placement = placement
         self.ref = engine.reference(samples) if samples is not None else None
         self.prior = None
@@ -142,6 +150,7 @@ class Performance:
             Verifier(samples, base.language, whisper) if chorus > 1 else None
         )
         session = engine.session(base)
+        session.cap_stop = contrastive
         self.stream = Stream(session, first, stride)
         self.prefix = None
         self.failed = False
@@ -161,19 +170,35 @@ class Performance:
         if self.effect and not s.completed and not event.effect:
             event = replace(event, effect=self.effect)
         self.active = self.active or bool(event.style or event.pace or event.effect)
+        previous = self.profile.bucket
         if self.active:
             self.profile, cfg, cap, clean, rendered, tier = direct(
-                self.base, event, self.profile, s.completed
+                self.base,
+                event,
+                self.profile,
+                s.completed,
+                contrastive=self.contrastive,
             )
             if self.base.cfg == 1:
                 cfg = replace(cfg, cfg=1.0)
             event = replace(event, text=clean, cue="")
         else:
             cfg, cap, rendered, tier = self.base, None, None, None
-        fingerprint = (cfg.instruction, cap, cfg.cfg > 1)
-        if self.prefix != fingerprint:
+        bucket = self.profile.bucket
+        negative, s.negative_cue = (
+            NEGATIVE.get(bucket, ("", ""))
+            if self.ref is not None and cfg.cfg > 1
+            else ("", "")
+        )
+        pivot = s.completed > 0 and abrupt(previous, bucket)
+        if pivot:
+            # Drop generated speech from both branches before forking candidates.
+            # Reference events live in the prefix. The PCM decoder stays continuous.
+            s.history.clear()
+        fingerprint = (cfg.instruction, cap, cfg.cfg > 1, negative)
+        if pivot or self.prefix != fingerprint:
             s.headers = headers(
-                s.engine.tok, cfg, self.ref, self.placement, self.prior, cap
+                s.engine.tok, cfg, self.ref, self.placement, self.prior, cap, negative
             )
             if s.cache is not None:
                 s.cache = None
@@ -190,6 +215,13 @@ class Performance:
             "style": self.profile.style if self.active else None,
             "pace": s.pace,
         }
+        if self.contrastive:
+            info.update(
+                bucket=bucket,
+                negative=bool(negative),
+                pivot=pivot,
+                stop_cfg=s.stop_scale,
+            )
         return event, info
 
     def search(self, event, info):
