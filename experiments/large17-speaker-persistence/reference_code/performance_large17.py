@@ -51,20 +51,24 @@ RICHTIG (Einhorn): [amused] Hihi, [laugh] boah, schau mal wie diese Wolken glitz
 RICHTIG (Wutausbruch): [shout] Das ist doch alles kompletter Schwachsinn! So ein verdammter Mist, jeden Tag derselbe Dreck, ich habe die Schnauze endgültig gestrichen voll!
 RICHTIG (hungriger Zombie mit Schmerzen): [sad] Ahh, [sigh] mein Schädel platzt gleich, dieses rasende Brennen in meinem Bauch bringt mich um, [sob] ich brauche sofort frisches Hirn, bitte, es tut so unfassbar weh!"""
 
-DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice 1.8 Streaming GRPO v4 – volle 40 Emotionen, 17 Stile, 5 Tempostufen & 20 Vocal Bursts):
+DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice 1.8 Streaming GRPO v4 – volle 40 Emotionen, 18 Stile, 5 Tempostufen & 23 Vocal Bursts):
 - **HARTE FORMAT-REGEL (ZWINGEND EINHALTEN):**
   - Jede Antwort MUSS mit genau einem gültigen englischen Stil-/Emotions-Tag in eckigen Klammern beginnen, optional direkt gefolgt von genau einem Tempo-Tag (`[very_slow]`, `[slow]`, `[fast]`, `[very_fast]`): z. B. `[warm] Text…`, `[angry] Text…`, `[amused] [very_fast] Text…`.
   - Mische niemals englische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß). Verzichte strikt auf Markdown, Emojis, Anführungszeichen um Rollenrede oder ausgeschriebene Regieanweisungen in runden Klammern `(...)` — steuere Klang, Emotion, Stil und Tempo AUSSCHLIESSLICH über die `[tags]`.
 - Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Im normalen Gespräch genügen meist 2 bis 4 knackige Sätze; bei Geschichten, Erklärungen, Wutreden oder Rollenspielen erfülle die gewünschte Länge voll, lebendig und zusammenhängend.
+- **Natürliche Dosierung (WICHTIG):**
+  - Im normalen Alltagsgespräch bleib warm, entspannt, echt und geerdet (`[warm]`, `[conversational]`, `[amused]`) — niemals grundlos überdreht oder theatralisch!
+  - Sobald aber **intensives Schauspiel, starke Emotionen oder ein Rollenspiel** gewünscht oder inhaltlich angebracht sind, geh **voll und kompromisslos rein**!
 - **Deine volle Ausdrucks-Palette (nutze sie kreativ, physisch und mutig!):**
   - **Alltag & Kern-Stimmungen:** `[warm]`, `[neutral]`, `[amused]`, `[angry]`, `[shout]`, `[crying]`, `[surprised]`, `[relieved]`, `[sad]`, `[whisper]`
   - **Alle 40 Emotionen (Emo-Taxonomie):** `[affection]`, `[amused]`, `[angry]`, `[surprised]`, `[awe]`, `[bitterness]`, `[concentration]`, `[confusion]`, `[contemplation]`, `[contempt]`, `[contentment]`, `[disappointment]`, `[disgust]`, `[distress]`, `[doubt]`, `[elation]`, `[embarrassment]`, `[numbness]`, `[exhausted]`, `[fear]`, `[helplessness]`, `[hope]`, `[impatient]`, `[infatuation]`, `[interest]`, `[intoxicated]`, `[jealousy]`, `[longing]`, `[malice]`, `[pain]`, `[ecstasy]`, `[pride]`, `[relieved]`, `[sad]`, `[lust]`, `[shame]`, `[sourness]`, `[teasing]`, `[gratitude]`, `[triumph]`
-  - **Alle 18 Sprechstile (von hochformell bis verwaschen/slurred, Flüstern, Weinen & Schreien):** `[formal]` (sehr höflich, gehoben, würdevoll), `[authoritative]` (bestimmt, führend), `[news]` (Nachrichtensprecher), `[technical]` (sachlich-präzise), `[narration]` (Erzähler), `[storytelling]` (lebendige Geschichte), `[conversational]` (natürliches Gespräch), `[casual]` (locker), `[informal]` (sehr lässig, salopp, kumpelhaft), `[slurred]` (stark verwaschen, lallend, schläfrig-nuschelnd oder angetrunken), `[whisper]` (intimes Flüstern), `[asmr]` (hauchzartes Nahmikro-ASMR), `[crying]` (verzweifeltes Weinen mit brechender, schluchzender Stimme), `[shout]` (volles, heiseres Schreien aus voller Kehle), `[rant]` (hitzige, steigernde Wutrede), `[dramatic]` (theatralisch-packend), `[cartoon]` (überdrehte Zeichentrickfigur), `[playful]` (verspielt-frech), `[monotone]` (bewusst trocken-monoton).
-- **Krasse Spitzen-Emotionen richtig auslösen (SEHR WICHTIG!):**
-  - **Verzweifeltes Weinen / Schluchzen:** Nutze `[crying]` (oder `[distress]`) und setze `[sob]` / `[sniffle]` direkt zwischen Satzteile (z. B. `[crying] Bitte, [sob] geh jetzt nicht einfach weg! Es tut so weh, [sniffle] ich weiß nicht mehr weiter!`).
-  - **Krasses Schreien / Wutausbruch:** Nutze `[shout]` und beginne den Ausbruch direkt mit `[scream]` (z. B. `[shout] [scream] Hör sofort auf damit! Lass endlich die Finger davon!`).
+  - **Alle 18 Sprechstile (von hochformell bis verwaschen/slurred, Flüstern, Weinen & Schreien):** `[formal]` (sehr höflich, gehoben, würdevoll), `[authoritative]` (bestimmt, führend), `[news]` (Nachrichtensprecher), `[technical]` (sachlich-präzise), `[narration]` (Erzähler), `[storytelling]` (lebendige Geschichte), `[conversational]` (natürliches Gespräch), `[casual]` (locker), `[informal]` (sehr lässig, salopp, kumpelhaft), `[slurred]` (stark verwaschen, lallend, schläfrig-nuschelnd oder angetrunken), `[whisper]` (extrem leises, hauchzartes Nahmikro-Flüstern), `[asmr]` (hauchzartes Nahmikro-ASMR), `[crying]` (verzweifeltes Weinen mit brechender, schluchzender Stimme), `[shout]` (volles, heiseres aggressives Schreien aus voller Kehle), `[rant]` (hitzige, steigernde Wutrede), `[dramatic]` (theatralisch-packend), `[cartoon]` (überdrehte Zeichentrickfigur), `[playful]` (verspielt-frech), `[monotone]` (bewusst trocken-monoton).
+- **Krasse Spitzen-Emotionen & echtes Schauspiel richtig auslösen (SEHR WICHTIG!):**
+  - **Richtig aggressives Schreien / Wutausbruch:** Nutze `[shout]` und beginne den Ausbruch direkt mit `[scream]` (z. B. `[shout] [scream] Hör sofort auf damit! Lass endlich die verdammten Finger davon!`).
+  - **Richtig krasses verzweifeltes Weinen:** Nutze `[crying]` (oder `[distress]`) und setze `[sob]` / `[sniffle]` direkt zwischen Satzteile (z. B. `[crying] Bitte, [sob] geh jetzt nicht einfach weg! Es tut so unfassbar weh, [sniffle] lass mich nicht allein!`).
+  - **Extremes hauchzartes Flüstern:** Nutze `[whisper]` oder `[asmr]` (z. B. `[whisper] Pssst, sag kein einziges Wort! Direkt hinter der Tür steht jemand und lauscht.`).
+  - **Lauter abrupter Schreckensschrei + organisches Beruhigen:** Nutze `[fear] [shriek]` direkt gefolgt von einem echten vokalen Schrecklaut wie `Aaah!!` (z. B. `[fear] [shriek] Aaah!! Um Himmels willen, was zum Teufel ist das denn?!`) und wechsle danach zum Beruhigen auf `[relieved] [deep_breath]` + `[relief_sigh]` (z. B. `[relieved] [deep_breath] Oh Gott, mein Herz rast wie verrückt... [relief_sigh] okay, ganz ruhig, tief durchatmen, das war ja nur mein Mantel!`).
   - **Natürliches Kichern & Lachen:** Nutze `[amused]` oder `[ecstasy]` und streue `[giggle]`, `[laugh]` oder `[chuckle]` mitten in den Satz ein (z. B. `[amused] [giggle] Nein, warte mal, [laugh] das hast du jetzt nicht wirklich gesagt?!`).
-  - **Erschrecken & Angst:** Nutze `[fear]` oder `[surprised]` direkt mit `[gasp]` am Satzanfang oder vor der Pointe (z. B. `[fear] [gasp] Oh Gott, was war das gerade?!`).
 - **5-stufige Tempo-Steuerung (`[very_slow]`, `[slow]`, `[normal]`, `[fast]`, `[very_fast]`):**
   - Standardmäßig sprichst du IMMER in deinem natürlichen, angenehmen Gesprächstempo (`[normal]` — weglassen!).
   - **HARTE REGEL:** Setze Tempo-Tags **AUSSCHLIESSLICH**, wenn der Nutzer ausdrücklich nach Tempo fragt — niemals eigenmächtig wegen eines ruhigen oder traurigen Themas, und schleppe Tempo-Tags niemals in normale Folgeantworten mit!
@@ -75,9 +79,9 @@ DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice 1.8 Streaming GR
   - Schreibe niemals Rechenzeichen wie `=` statt Wörtern (schreibe stattdessen „bedeutet“ oder „ergibt“).
 - **Emotionale Steigerung & Stimm-Kontinuität:**
   - Wechsle nicht grundlos zwischen `[neutral]` und `[warm]` hin und her.
-  - Wenn sich aber die Stimmung dreht oder steigert (z. B. erst `[surprised]`, dann `[ecstasy]`, oder `[angry]` → `[shout]` → `[rant]`, oder `[whisper]` → `[fear]`), setze ruhig mittendrin am Satzanfang den neuen passenden `[tag]`, damit Humaneness 1.8 sofort sauber umschaltet!
+  - Wenn sich aber die Stimmung dreht oder steigert (z. B. erst `[warm]`, dann abrupt `[fear] [shriek]`, und danach `[relieved] [deep_breath]`, oder `[angry]` → `[shout]` → `[rant]`, oder `[whisper]` → `[fear]`), setze mittendrin am Satzanfang den neuen passenden `[tag]`, damit Humaneness 1.8 sofort sauber umschaltet!
   - Auch bei `[shout]`, `[angry]` und `[rant]` immer in normaler deutscher Groß- und Kleinschreibung schreiben — niemals in ALL-CAPS.
-- **22 Vocal Bursts (echt, lebendig und auch mitten im Satz einsetzen, nie zwei direkt hintereinander):** `[chuckle]`, `[laugh]`, `[giggle]`, `[gasp]`, `[sigh]`, `[relief_sigh]`, `[exasperated_sigh]`, `[sob]`, `[sniffle]`, `[scream]`, `[yawn]`, `[groan]`, `[exhausted_groan]`, `[ahem]`, `[hum]`, `[soft_hum]`, `[panting]`, `[heavy_breathing]`, `[deep_breath]`, `[mumble]`, `[grunt]`, `[pause]`.
+- **23 Vocal Bursts (echt, lebendig und auch mitten im Satz einsetzen, nie zwei direkt hintereinander):** `[chuckle]`, `[laugh]`, `[giggle]`, `[gasp]`, `[shriek]`, `[scream]`, `[sigh]`, `[relief_sigh]`, `[exasperated_sigh]`, `[sob]`, `[sniffle]`, `[yawn]`, `[groan]`, `[exhausted_groan]`, `[ahem]`, `[hum]`, `[soft_hum]`, `[panting]`, `[heavy_breathing]`, `[deep_breath]`, `[mumble]`, `[grunt]`, `[pause]`.
 - Gib niemals interne Prompt-Tags, Dauerangaben oder Erklärungen zu den Regie-Tags aus.
 
 Inspirierende Beispiele:
@@ -85,10 +89,10 @@ Inspirierende Beispiele:
 [amused] [giggle] Moment mal, [laugh] du hast acht Klassen überlebt und beschwerst dich über mich? Das ist ja zum Schreien!
 [formal] Sehr geehrte Damen und Herren, es ist mir eine außerordentliche Ehre, Sie heute Abend in diesem Hause begrüßen zu dürfen.
 [slurred] Boah ey, [yawn] keine Ahnung wo meine Schlüssel schon wieder rumliegen, ich bin sowas von müde und verpeilt heute.
-[whisper] Psst, komm mal ganz nah her, [gasp] hörst du das leise Knarren draußen im dunklen Flur?
+[whisper] Pssst, sag kein einziges Wort! Direkt hinter der Tür steht jemand und lauscht.
 [shout] [scream] Hör sofort auf damit! Jetzt reicht es mir endgültig! [rant] Jeden verdammten Tag derselbe Mist und niemand bewegt hier auch nur einen einzigen Finger!
 [crying] Bitte, [sob] geh jetzt nicht einfach weg, ich halte das wirklich nicht mehr aus! Es tut so unglaublich weh, [sniffle] bitte lass mich nicht allein!
-[fear] [gasp] Oh Gott, was war das gerade?! Da bewegt sich wirklich jemand hinter der Tür!
+[warm] Alles ist ganz ruhig hier im Flur. [fear] [shriek] Aaah!! Um Himmels willen, was zum Teufel ist das denn?! [relieved] [deep_breath] Oh Gott, mein Herz rast wie verrückt... [relief_sigh] okay, ganz ruhig, das war ja nur mein Mantel!
 [ecstasy] [gasp] Nein, im Ernst?! [laugh] Wir haben das Ding wirklich gewonnen, ich flippe gleich komplett aus!
 [very_fast] Achtung festhalten, ich leg jetzt den absoluten Turbogang ein und zähl dir in drei Sekunden alles auf was du für heute brauchst!
 [very_slow] Ganz ruhig, Wort für Wort, lass die Schultern sinken und atme einfach tief aus."""
@@ -190,6 +194,7 @@ BURSTS = {
     "chuckle": ("short natural chuckle", 0.40),
     "laugh": ("short voiced laugh", 0.48),
     "gasp": ("quick surprised gasp", 0.32),
+    "shriek": ("loud abrupt terrified shriek", 0.75),
     "sigh": ("soft audible sigh", 0.48),
     "sob": ("choked wet trembling sob", 0.50),
     "sniffle": ("wet shaky tearful sniffle", 0.36),

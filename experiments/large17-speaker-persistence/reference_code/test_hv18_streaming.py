@@ -135,8 +135,9 @@ class HV18StreamingTests(unittest.TestCase):
     def test_prompting_recipes_cover_40_emotions_and_bursts(self):
         self.assertEqual(format_hv18_burst("pause"), "[0.32 seconds pause]")
         self.assertEqual(format_hv18_burst("chuckle"), "(warm spontaneous natural chuckle)")
-        self.assertEqual(format_hv18_burst("sob"), "(choked wet trembling sob)")
-        self.assertEqual(format_hv18_burst("scream"), "(sharp intense scream)")
+        self.assertEqual(format_hv18_burst("sob"), "(choked wet trembling sob, 0.70 seconds)")
+        self.assertEqual(format_hv18_burst("shriek"), "(loud abrupt terrified shriek, 0.75 seconds)")
+        self.assertEqual(format_hv18_burst("scream"), "(loud intense scream, 0.65 seconds)")
         self.assertIn("brisk", general_header_for("amused", "fast"))
         self.assertIn("slow", general_header_for("storytelling", "slow"))
         self.assertTrue(inline_cue_for("intoxicated"))
@@ -185,20 +186,54 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertTrue(dynamic_general_for("formal", "normal"))
 
     def test_inline_mid_sentence_bursts_and_adaptive_expressive_tiers(self):
+        from hv18_streaming import contrastive_profile_for, is_abrupt_emotional_pivot
+
         # Mid-sentence [sob] / [sniffle] stay inside the SAME sentence chunk cleanly!
         chunker = HV18InputChunker(allowed_paces={"normal"})
         out = list(chunker.feed("[crying] Bitte, [sob] geh jetzt nicht einfach weg, [sniffle] ich halte das nicht aus!", final=True))
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0].style, "crying")
-        self.assertIn("(choked wet trembling sob)", out[0].rendered_text)
+        self.assertIn("(choked wet trembling sob, 0.70 seconds)", out[0].rendered_text)
         self.assertIn("(wet shaky tearful sniffle)", out[0].rendered_text)
         self.assertEqual(out[0].clean_text, "Bitte, geh jetzt nicht einfach weg, ich halte das nicht aus!")
         self.assertEqual(strip_inline_directions(out[0].rendered_text), out[0].clean_text)
 
-        # Adaptive expressive tiers: calm -> (2.0, 0.76, None), crying -> (2.5, 0.80, 63), shout -> (2.6, 0.82, 40)
-        self.assertEqual(expressive_profile_for("warm", "normal"), (2.0, 0.76, None))
-        self.assertEqual(expressive_profile_for("crying", "normal", "sob"), (2.5, 0.80, 63))
-        self.assertEqual(expressive_profile_for("shout", "normal", "scream"), (2.6, 0.82, 40))
+        # Startled [shriek] + calming [deep_breath] render with verified natural durations
+        shriek_out = list(
+            HV18InputChunker(allowed_paces={"normal"}).feed(
+                "[fear] [shriek] Aaah!! Was war das?! [relieved] [deep_breath] Puh, nur mein Mantel!",
+                final=True,
+            )
+        )
+        self.assertEqual(len(shriek_out), 2)
+        self.assertIn("loud abrupt terrified shriek, 0.75 seconds", shriek_out[0].rendered_text)
+        self.assertIn("shaky deep inhale and long calming exhale, 0.95 seconds", shriek_out[1].rendered_text)
+
+        # Contrastive acting profiles: calm stays Mode-4 untouched; extreme styles activate opposite neg prompts
+        b_calm, ng_calm, ni_calm, cfg_c, t_c, rc_c = contrastive_profile_for("warm", "normal")
+        self.assertEqual((b_calm, ng_calm, ni_calm, cfg_c, t_c, rc_c), ("calm", "", "", 2.0, 0.76, None))
+
+        b_scr, ng_scr, ni_scr, cfg_s, t_s, rc_s = contrastive_profile_for("shout", "normal", "scream")
+        self.assertEqual(b_scr, "scream")
+        self.assertIn("calm, quiet", ng_scr)
+        self.assertEqual((cfg_s, t_s, rc_s), (2.9, 0.78, 100))
+
+        b_wh, ng_wh, _, cfg_w, _, _ = contrastive_profile_for("whisper", "normal")
+        self.assertEqual(b_wh, "whisper")
+        self.assertIn("loud, booming", ng_wh)
+        self.assertEqual(cfg_w, 2.5)
+
+        b_cry, ng_cry, _, cfg_cr, _, _ = contrastive_profile_for("crying", "normal", "sob")
+        self.assertEqual(b_cry, "cry")
+        self.assertIn("cheerful", ng_cry)
+        self.assertEqual(cfg_cr, 2.6)
+
+        # Abrupt emotional pivots trigger KV-history flush; calm->calm does not
+        self.assertTrue(is_abrupt_emotional_pivot("calm", "scream"))
+        self.assertTrue(is_abrupt_emotional_pivot("scream", "relief"))
+        self.assertTrue(is_abrupt_emotional_pivot("calm", "whisper"))
+        self.assertFalse(is_abrupt_emotional_pivot("calm", "calm"))
+        self.assertFalse(is_abrupt_emotional_pivot("scream", "anger"))
 
 
 if __name__ == "__main__":

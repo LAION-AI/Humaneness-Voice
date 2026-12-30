@@ -597,3 +597,35 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   - `03_live_giggle_laugh.wav` (`19,8 s`, `TTFA 646 ms`, `RMS -15,8 dB`, `[ecstasy]` + `[giggle]`/`[laugh]`): ansteckendes, völlig natürliches Kichern und prustendes Lachen durch jeden Satzteil.
   - `04_live_shock_fear.wav` (`9,4 s`, `TTFA 593 ms`, `[whisper]+[gasp] → [fear]+[gasp] → [whisper]`): scharfer Schreck-Atemzug + zitterndes, gehetztes Angstflüstern.
   - `05_live_disgust_awe.wav` (`20,3 s`, `TTFA 612 ms`, `[disgust]+[groan]+[gasp] → [awe]+[deep_breath]`): körperlich spürbarer Ekel-Würger beim Schimmelkäse mit nahtlosem Wechsel über einen tiefen Atemzug in ehrfürchtiges, atemloses Staunen unter dem Sternenhimmel.
+
+### 24. 6 Wählbare Stimmen (`test-refs/` + Thorsten) & EARS-geführter Schauspiel-Durchbruch: Style-Specific Contrastive Negative Prompting (`B=2`), Stop-Head-CFG-Cap & KV-Pivot-Flush 2026-12-30 (`speech.py`, `static/index.html`, `hv18_streaming.py`, `performance.py`, `HV18_PROMPTING_GUIDE.md`, `test_hv18_streaming.py`, `test_voice_continuity.py`)
+- **1. Sechs umschaltbare Sprecherstimmen live in der Webdemo (`speech.py`, `static/index.html`, `assets/speakers/`):**
+  - Alle 5 neuen Referenzen aus `/root/voice-assistant/test-refs/` wurden sauber auf **48 kHz Mono PCM16, `-17 LUFS / -1 dBTP`** normalisiert (insbesondere `chris-ref-enhanced.wav` war zuvor Stereo mit `-39,4 dB` RMS und `spongebob-ref.mp3` eine 3,76-s-MP3) und neben dem Standard `thorsten` (`assets/thorsten-reference-8s.wav`, `8,86 s`) fest eingebunden & beim Start im HV-1.8-Codec-Cache vorgewärmt:
+    - `thorsten` (*Thorsten (Standard)*, `8,86 s`, `-18,0 dB`)
+    - `chris` (*Christoph*, `assets/speakers/chris.wav`, `7,51 s`, `-21,1 dB`)
+    - `fairy` (*Fairy (Fee)*, `assets/speakers/fairy.wav`, `11,40 s`, `-16,6 dB`)
+    - `goblin` (*School Goblin*, `assets/speakers/school_goblin.wav`, `11,00 s`, `-20,0 dB`)
+    - `charming_woman` (*Charming Woman*, `assets/speakers/charming_woman.wav`, `13,00 s`, `-17,6 dB`)
+    - `spongebob` (*SpongeBob*, `assets/speakers/spongebob.wav`, `3,76 s`, `-20,2 dB`)
+- **2. Tiefen-Ursachenanalyse & 2-Runden-EARS-Medium-Ablation (warum HV 1.8 beim Schreien/Flüstern/Schreck noch moderater als Large 1.7 wirkte):**
+  - **Root Cause #1 (Standard-CFG zieht ruhige `<VOICE_REF>` mit hoch):** Im Standard-HV-1.8-CFG (`uncond` komplett leer, `ref=None`) verstärkt `uncond + cfg*(cond - uncond)` nicht nur die Emotion, sondern gleichzeitig auch die ruhige Studio-Lesestimme aus `<VOICE_REF>`!
+  - **Root Cause #2 (KV-History-Trägheit an abrupten Emotions-Pivots):** Bei `W=2` blieb ruhiges Chunk-0-Audio im KV-Cache und bremste einen plötzlichen Schreckensschrei (`ACT +1,45`) bzw. ein tiefes Beruhigungsatmen danach aus.
+  - **Root Cause #3 (Stop-Head-Sensitivität & ungetimte Bursts):** Hohes CFG (`> 2,5`) auf dem binären Stop-Head löste verfrühtes EOS aus, wenn `cond` einen Burst hatte und `uncond` nicht; zudem fehlte ein getimter `[shriek]`-Burst plus vokaler Schrecklaut (`Aaah!!`).
+  - **Runde 1 (10 Mechanismen `M0..M9` × 5 Szenen = 50 Clips, `/mnt/block-storage/humaneness/hv18_ablation_study/ablate_extreme_acting_v2.py`, `acting_v2_report.json` + volle EARS-Medium-Auswertung mit `predict_events=True`, `vn_VOLT_reg`, `vn_S_WHIS_reg`, `vn_TENS_reg`, `vn_ROUG_reg`, 53 Event-Klassen):**
+    - **Contrastive Negative Prompting im `B=2` `uncond`-Branch (`M4` — null extra Rechenzeit, `3,05× RT`!):** `<VOICE_REF>` + gegensätzlicher ruhiger Prompt im `uncond`-Branch hob Schreien sofort um **`+6,0 dB` RMS** (`-19,5 → -13,5 dB`), `VOLT -0,19 → +0,15`, `TENS +3,28 → +3,73`, `0,0% WER`; Schreckensschrei + Beruhigungsatmen sprang von **`ACT +1,45 → +3,93`** (`+7,9 dB` Sprung, `0,0% WER`, `WSpk 0,817`); und zeigte zugleich, warum ein pauschales „quiet“-Negativprompt Flüstern abschwächte → **stil-spezifisches** Contrastive Prompting nötig!
+  - **Runde 2 (Stil-spezifisches Contrastive Negative Prompting + Cross-Voice-Check auf `thorsten`, `chris`, `charming_woman`, `/mnt/block-storage/humaneness/hv18_ablation_study/ablate_acting_v3_contrastive.py`, `acting_v3_contrastive_report.json`):**
+    - **Aggressives Schreien:** `C0 → C3`: **`RMS -19,0 → -10,2 dB` (`+8,8 dB`!)**, **`ANG +5,66 → +7,16`**, **`TENS +2,56 → +3,83`**, **`VOLT -0,37 → +0,22`**, **`0,0% WER`** (und auf `chris` `-13,8 dB, ANG +6,69`, auf `charming_woman` `VOLT +0,45, ANG +6,91, PQ 7,73`).
+    - **Extremes Flüstern (repelliert *loud, booming, resonant full-voiced*):** `C0 → C1`: **`WHIS +0,24 → +0,61`** (auf `chris` **`+0,96`!**), **`ASMR +0,57 → +1,18`**, **`RMS -22,9 → -28,9 dB`** (`chris` **`-30,5 dB`**!).
+    - **Krasses Weinen:** **`PAIN +4,12 → +4,66..+4,91`**, **`DIST +3,72 → +4,34`**, **`PQ 7,86`**, **`0,0% WER`** (`chris` `PQ 7,88`, `charming_woman` `PQ 7,86`).
+    - **Schreckensschrei (`[shriek]` + `Aaah!!`) + organisches Beruhigen:** **`SURP +4,75 → +5,34..+5,81`**, **`dArou +2,81`**, `WSpk 0,807` (`charming_woman` **`ACT +4,32`**!).
+    - **Natürliches Lachen/Kichern:** **`AMUS +3,44 → +3,83`**, **`Gen 4,37`**, **`0,0% WER`**.
+- **3. Produktive Implementierung (`hv18_streaming.py`, `performance.py`, `HV18_PROMPTING_GUIDE.md`):**
+  - `contrastive_profile_for()`: **Tier 0 (`calm`) bleibt 100% unangetastet** (leeres `uncond`, Mode-4 `GENERAL=""`, `CFG=2,0, T=0,76`, niemals überdreht im Alltag!). Für Extrem-Stile (`scream`, `anger`, `whisper`, `cry`, `fear`, `laugh`, `relief`) schaltet die Session dynamisch im selben `B=2`-Batch auf das stil-spezifische gegensätzliche `uncond`-Prompt mit voller `<VOICE_REF>` (`100 fr`), **`stop_cfg = min(cfg_scale, 2.0)`** (verhindert Abschneiden bei hohem Schauspiel-CFG), getimte Vocal Bursts (neu `[shriek]` = `0,75 s`, `[scream]` `0,65 s`, `[sob]` `0,70 s`, `[deep_breath]` `0,95 s`, `[relief_sigh]` `0,85 s`; **23 Bursts** gesamt) und automatischen **KV-History-Pivot-Flush** (`is_abrupt_emotional_pivot()`).
+  - Alle Unit-Tests (`test_hv18_streaming.py`, `test_voice_continuity.py`, `test_tts_completion.py`) grün (`29/29` in `0,061 s`).
+- **4. Live-E2E-Hörprüfung (6 echte WebSocket-Szenen über `Muse-Glimmer-1.5-30B` → HV 1.8 auf 4 Stimmen, `/mnt/block-storage/humaneness/hv18_ablation_study/wavs_live_acting_v2/`, alle 6 direkt abgehört via `read_file`):**
+  - `01_live_calm_default.wav` (`thorsten`): warm, entspannt, völlig natürlich im Alltag — null Übertreibung.
+  - `02_live_aggressive_scream.wav` (`thorsten`, `TTFA 685 ms`, **`RMS -9,7 dB`**): kompromisslos rohes, heiser-brüllendes Schreien über volle `27,2 s`.
+  - `03_live_extreme_cry.wav` (`thorsten`, `TTFA 524 ms`, `25,2 s`): tief verzweifeltes Weinen mit echten Schluchzern & Schniefen bis zum letzten Wort.
+  - `04_live_extreme_whisper_chris.wav` (`chris`, **`RMS -27,1 dB`**): echtes hauchzartes, stimmloses Thriller-Flüstern in Christophs eigener Stimme.
+  - `05_live_shriek_and_calm_woman.wav` (`charming_woman`): ruhiger Flur → explosiver hoher Schreckensschrei (*„HAAAH! Um Himmels willen…“*) → tiefes zitterndes Beruhigungsatmen.
+  - `06_live_spongebob_laugh.wav` (`spongebob`): lebendiges Kichern und Lachen in der SpongeBob-Charakterstimme.

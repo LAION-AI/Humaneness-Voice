@@ -173,9 +173,9 @@ INLINE_STYLE_VARIANTS = {
         "desperate agitated breakdown, shaky hurried inhales, strained voice on the verge of sobbing",
     ),
     "whisper": (
-        "intimate hushed close-mic whisper, soft rush of air over minimal vocal cord vibration, delicate secrecy",
-        "soft conspiratorial close whisper, delicate airy consonants, hushed quiet intimacy",
-        "quiet breathy close-up whisper, secretive gentle hush throughout",
+        "ultra-quiet completely voiceless close-mic whisper, pure soft airy breath, barely audible hushed secrecy",
+        "barely audible voiceless breathy whisper right next to the ear, pure gentle air consonants, ultra-soft hush",
+        "intimate completely voiceless close-up whisper, delicate soft airflow over silent vocal cords",
     ),
     "intoxicated": (
         "giddy, dreamily amused, loose playful giggly tone, softened sluggish consonants, carefree rambling warmth",
@@ -281,8 +281,8 @@ DYNAMIC_GENERAL_VARIANTS = {
         "Sustained laboured hurting voice — tight throat, grimacing cadence, and breathless pained sincerity.",
     ),
     "whisper": (
-        "Intimate, hushed close-mic whisper prioritizing soft expulsion of air over vocal cord vibration, delicate airy secrecy and crisp soft consonants.",
-        "Sustained quiet conspiratorial whisper right next to the ear — soft, breathy, hushed, and intimate throughout.",
+        "Ultra-quiet, completely voiceless close-mic whisper — pure soft breathy airflow over silent unvibrated vocal cords, barely audible delicate hush and tense secretive whispering.",
+        "Barely audible conspiratorial voiceless whisper right next to the microphone — pure gentle airy breath, ultra-soft hushed intimacy throughout.",
     ),
     "asmr": (
         "Ultra-soft, soothing close-mic ASMR whisper with gentle airy texture, unhurried delicacy, and quiet intimacy.",
@@ -482,24 +482,25 @@ def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk
     return cue
 
 
-# Unrestrained HV 1.8 vocal-burst labels aligned with GRPO v4 & Large 1.7 manual (verified +1.2..+5.1σ EmoZ!)
+# Unrestrained & timed HV 1.8 vocal-burst labels aligned with GRPO v4 & EARS-Medium acting ablations!
 HV18_BURST_LABELS = {
-    "sob": "choked wet trembling sob",
+    "sob": "choked wet trembling sob, 0.70 seconds",
     "sniffle": "wet shaky tearful sniffle",
-    "scream": "sharp intense scream",
+    "scream": "loud intense scream, 0.65 seconds",
+    "shriek": "loud abrupt terrified shriek, 0.75 seconds",
     "giggle": "bubbling light breathy giggle",
     "laugh": "genuine bubbling voiced laugh",
     "chuckle": "warm spontaneous natural chuckle",
     "gasp": "sharp startled terrified gasp",
     "sigh": "deep audible emotional sigh",
-    "relief_sigh": "deep warm relieved exhale sigh",
+    "relief_sigh": "long deep shaky relief sigh, 0.85 seconds",
     "exasperated_sigh": "loud exasperated frustrated sigh",
     "yawn": "deep tired audible yawn",
     "groan": "raw frustrated groan",
     "exhausted_groan": "heavy weary exhausted groan",
     "panting": "breathless urgent panting",
-    "heavy_breathing": "shaky heavy breathing",
-    "deep_breath": "deep shaky inhale",
+    "heavy_breathing": "heavy organic shaky breathing calming down, 0.90 seconds",
+    "deep_breath": "shaky deep inhale and long calming exhale, 0.95 seconds",
     "ahem": "brief throat-clearing ahem",
     "hum": "warm melodic hum",
     "soft_hum": "gentle soft hum",
@@ -507,17 +508,133 @@ HV18_BURST_LABELS = {
     "grunt": "sharp emphatic grunt",
 }
 
-# Adaptive Expressive Tiers (verified by 4-scene extreme emotion + scream micro-lab ablations):
-# - Tier 3 (ROAR): shout / [scream] -> CFG=2.6, T=0.82, 3.2s (40fr) VOICE_REF (Anger=+6.25, PQ=7.90, WER=0.0%!)
-# - Tier 2 (PEAK): crying/distress/fear/angry/rant/pain/ecstasy/elation/disgust/cartoon/amused+laugh -> CFG=2.5, T=0.80, 5.0s (63fr) VOICE_REF
-# - Tier 1 (MOD):  other non-calm emotions/styles -> CFG=2.2, T=0.78, 5.0s (63fr) VOICE_REF (formal keeps full ref)
-# - Tier 0 (CALM): CALM_STYLES @ normal pace -> base CFG=2.0, T=0.76, full 8s VOICE_REF, GENERAL=""
+# Style-Specific Contrastive Negative Prompting in the B=2 `uncond` branch (ZERO extra compute!):
+# Putting `<VOICE_REF>` + an acoustically OPPOSITE `GENERAL:` / inline cue into the unconditional branch
+# cancels the calm studio reading gravity of `<VOICE_REF>` while preserving speaker identity, unlocking:
+#   - Roaring aggressive screaming (+8.8 dB RMS, Anger +7.16, Tension +3.83, 0% WER)
+#   - Ultra-quiet voiceless close-mic whispering (-28.9..-30.5 dB, WHIS +0.61..+0.96, ASMR +1.18)
+#   - Devastated raw crying/sobbing (Pain +4.66..+4.91, Distress +4.34, PQ 7.86, 0% WER)
+#   - Abrupt loud startled shriek -> organic shaky breathing recovery (Surprise +5.34..+5.81, dArou +2.81)
+#   - Natural uncontrollable giggling/laughing (Amusement +3.83, 0% WER)
+# Meanwhile Tier 0 everyday calm styles stay 100% untouched (empty uncond, Mode 4 GENERAL="", CFG=2.0, PQ 7.85+).
+CONTRASTIVE_NEG_PROFILES = {
+    "scream": (
+        "calm, quiet, soft, whispered, gentle, polite, flat, steady, unemotional monotone studio reading voice",
+        "calm, quiet, soft, polite flat monotone reading",
+    ),
+    "anger": (
+        "calm, quiet, soft, whispered, gentle, polite, flat, steady, unemotional monotone studio reading voice",
+        "calm, quiet, soft, polite flat monotone reading",
+    ),
+    "cry": (
+        "calm, cheerful, composed, steady, dry, confident, flat unemotional studio news reading voice",
+        "calm, composed, steady dry neutral reading",
+    ),
+    "whisper": (
+        "loud, booming, projected, resonant full-voiced normal speaking voice, shouting, firm broadcast narration",
+        "loud, resonant, full-voiced broadcast speaking",
+    ),
+    "fear": (
+        "calm, quiet, relaxed, bored, flat, steady, unemotional monotone studio reading voice",
+        "calm, relaxed, flat monotone reading",
+    ),
+    "laugh": (
+        "serious, stern, flat, deadpan, solemn, sad, monotone unamused studio reading voice",
+        "serious, deadpan, flat monotone reading",
+    ),
+    "relief": (
+        "loud, shouting, angry, rushed, stiff, robotic, breathless panicked screaming",
+        "loud, tense, rushed stiff reading",
+    ),
+}
+
 ROAR_STYLES = frozenset({"shout"})
-PEAK_EXPRESSIVE_STYLES = frozenset({
-    "crying", "distress", "fear", "angry", "rant", "pain", "helplessness",
-    "ecstasy", "elation", "disgust", "cartoon", "amused", "surprised", "sad",
-})
-PEAK_BURSTS = frozenset({"sob", "sniffle", "giggle", "laugh", "gasp"})
+ANGER_CONTRAST_STYLES = frozenset({"angry", "rant"})
+CRY_CONTRAST_STYLES = frozenset({"crying", "distress", "pain", "helplessness"})
+WHISPER_CONTRAST_STYLES = frozenset({"whisper", "asmr"})
+FEAR_CONTRAST_STYLES = frozenset({"fear", "surprised"})
+LAUGH_CONTRAST_STYLES = frozenset({"ecstasy", "elation"})
+PEAK_EXPRESSIVE_STYLES = (
+    ANGER_CONTRAST_STYLES
+    | CRY_CONTRAST_STYLES
+    | WHISPER_CONTRAST_STYLES
+    | FEAR_CONTRAST_STYLES
+    | LAUGH_CONTRAST_STYLES
+    | frozenset({"disgust", "cartoon", "amused", "sad"})
+)
+PEAK_BURSTS = frozenset({"sob", "sniffle", "giggle", "laugh", "gasp", "shriek"})
+RELIEF_BREATH_BURSTS = frozenset({"deep_breath", "relief_sigh", "sigh", "panting", "heavy_breathing"})
+
+# Regime groups for abrupt emotional pivot detection (triggers KV-history flush so prior calm/roar audio
+# never drags down a sudden jump-scare shriek, whisper, or organic breathing recovery!)
+_REGIME_GROUP = {
+    "calm": "neutral",
+    "mod": "neutral",
+    "scream": "high_loud",
+    "anger": "high_loud",
+    "fear": "high_shock",
+    "cry": "crying",
+    "whisper": "whisper",
+    "laugh": "laugh",
+    "relief": "relief",
+}
+
+
+def is_abrupt_emotional_pivot(prev_bucket: str, new_bucket: str) -> bool:
+    """Return True when switching between dramatically contrasting acoustic regimes (flush KV history!)."""
+    g0 = _REGIME_GROUP.get(prev_bucket or "calm", "neutral")
+    g1 = _REGIME_GROUP.get(new_bucket or "calm", "neutral")
+    if g0 == g1:
+        return False
+    # High-contrast acoustic transitions where previous audio frames carry strong unwanted inertia
+    return g0 in {"high_loud", "high_shock", "whisper", "crying"} or g1 in {"high_loud", "high_shock", "whisper", "crying"}
+
+
+def contrastive_profile_for(
+    style: str,
+    pace: str = "normal",
+    effect: Optional[str] = None,
+    *,
+    base_cfg: float = 2.0,
+    base_temp: float = 0.76,
+) -> Tuple[str, str, str, float, float, Optional[int]]:
+    """Return `(bucket, neg_general, neg_inline, cfg_scale, temperature, ref_max_frames)`.
+
+    Tier 0 (`calm`) uses standard empty uncond (`neg_general=""`, `CFG=2.0`, `T=0.76`, full ref).
+    Extreme acting tiers activate style-specific Contrastive Negative Prompting in the B=2 uncond branch
+    with full `<VOICE_REF>` (up to 100fr / 8s) so speaker identity stays anchored while calm studio gravity
+    is cancelled out!
+    """
+    st = (style or "neutral").strip().lower()
+    ef = (effect or "").strip().lower()
+
+    if st in ROAR_STYLES or ef in {"scream", "shriek"}:
+        ng, ni = CONTRASTIVE_NEG_PROFILES["scream"]
+        return "scream", ng, ni, max(base_cfg, 2.9), max(base_temp, 0.78), 100
+    if st in WHISPER_CONTRAST_STYLES:
+        ng, ni = CONTRASTIVE_NEG_PROFILES["whisper"]
+        return "whisper", ng, ni, max(base_cfg, 2.5), max(base_temp, 0.78), 100
+    if st in CRY_CONTRAST_STYLES or ef in {"sob", "sniffle"}:
+        ng, ni = CONTRASTIVE_NEG_PROFILES["cry"]
+        return "cry", ng, ni, max(base_cfg, 2.6), max(base_temp, 0.78), 100
+    if st in FEAR_CONTRAST_STYLES or ef == "gasp":
+        ng, ni = CONTRASTIVE_NEG_PROFILES["fear"]
+        return "fear", ng, ni, max(base_cfg, 2.6), max(base_temp, 0.78), 100
+    if st in ANGER_CONTRAST_STYLES:
+        ng, ni = CONTRASTIVE_NEG_PROFILES["anger"]
+        return "anger", ng, ni, max(base_cfg, 2.6), max(base_temp, 0.78), 100
+    if st in LAUGH_CONTRAST_STYLES or ef in {"giggle", "laugh"} or (st == "amused" and ef == "chuckle"):
+        ng, ni = CONTRASTIVE_NEG_PROFILES["laugh"]
+        return "laugh", ng, ni, max(base_cfg, 2.7), max(base_temp, 0.78), 100
+    if st == "relieved" and ef in RELIEF_BREATH_BURSTS:
+        ng, ni = CONTRASTIVE_NEG_PROFILES["relief"]
+        return "relief", ng, ni, max(base_cfg, 2.5), max(base_temp, 0.78), 100
+    if st in PEAK_EXPRESSIVE_STYLES:
+        return "mod", "", "", max(base_cfg, 2.4), max(base_temp, 0.78), 63
+    if st not in CALM_STYLES or pace != "normal":
+        ref_cap = None if st in {"formal", "authoritative"} else 63
+        return "mod", "", "", max(base_cfg, 2.2), max(base_temp, 0.78), ref_cap
+    return "calm", "", "", base_cfg, base_temp, None
 
 
 def expressive_profile_for(
@@ -529,16 +646,10 @@ def expressive_profile_for(
     base_temp: float = 0.76,
 ) -> Tuple[float, float, Optional[int]]:
     """Return `(cfg_scale, temperature, ref_max_frames)` tuned to the active emotion intensity."""
-    st = (style or "neutral").strip().lower()
-    ef = (effect or "").strip().lower()
-    if st in ROAR_STYLES or ef == "scream":
-        return max(base_cfg, 2.6), max(base_temp, 0.82), 40   # 3.2s ref unlocks true full-lungs screaming!
-    if st in PEAK_EXPRESSIVE_STYLES or ef in PEAK_BURSTS:
-        return max(base_cfg, 2.5), max(base_temp, 0.80), 63   # 5.04s ref unlocks crying/giggling/shock!
-    if st not in CALM_STYLES or pace != "normal":
-        ref_cap = None if st in {"formal", "authoritative"} else 63
-        return max(base_cfg, 2.2), max(base_temp, 0.78), ref_cap
-    return base_cfg, base_temp, None
+    _, _, _, cfg, temp, ref_cap = contrastive_profile_for(
+        style, pace, effect, base_cfg=base_cfg, base_temp=base_temp,
+    )
+    return cfg, temp, ref_cap
 
 
 def format_hv18_burst(effect: Optional[str]) -> str:
@@ -951,16 +1062,24 @@ class HV18StreamSession:
         self._active_style = (initial_style or "warm").strip().lower()
         self._active_pace = (initial_pace or "normal").strip().lower()
         self._active_ref_cap: Optional[int] = None
+        self._active_bucket: str = "calm"
+        self._active_neg_general: str = ""
+        self._active_neg_inline: str = ""
         self._general_refresh_count = 0
         self.general_updates = 0
+        self.pivot_flushes = 0
+        self.contrastive_chunks = 0
         self.decode_first_frames = max(2, int(decode_first_frames))
         self.decode_stride_frames = max(2, int(decode_stride_frames))
 
         if self.dynamic_general:
-            eff_cfg, eff_temp, ref_cap = expressive_profile_for(
+            bucket, neg_gen, neg_inl, eff_cfg, eff_temp, ref_cap = contrastive_profile_for(
                 self._active_style, self._active_pace, None,
                 base_cfg=self.base_cfg_scale, base_temp=self.base_temperature,
             )
+            self._active_bucket = bucket
+            self._active_neg_general = neg_gen
+            self._active_neg_inline = neg_inl
             self.cfg_scale = eff_cfg
             self.use_cfg = self.cfg_scale > 1.0 + 1e-4
             self.temperature = eff_temp
@@ -981,15 +1100,7 @@ class HV18StreamSession:
             self.tok, self.model.config,
             language=language, general_text=general_text, ref_codes_t12=init_ref,
         ).to(self.dev)
-        self.uncond_header = (
-            build_streaming_prefix_13(
-                self.tok, self.model.config,
-                language="" if self.uncond_empty_lang else language,
-                general_text="", ref_codes_t12=None,
-            ).to(self.dev)
-            if self.use_cfg
-            else None
-        )
+        self.uncond_header = self._build_uncond_header(init_ref) if self.use_cfg else None
 
         # SlidingWindow W=2 history of completed chunks: (cond_block_13, uncond_block_13)
         self.history: Deque[Tuple[torch.Tensor, Optional[torch.Tensor]]] = deque(maxlen=self.window_w)
@@ -1025,6 +1136,22 @@ class HV18StreamSession:
         if ref_cap is not None and len(self.ref_codes) > ref_cap:
             return self.ref_codes[:ref_cap]
         return self.ref_codes
+
+    def _build_uncond_header(self, ref_slice: Optional[np.ndarray]) -> torch.Tensor:
+        """Build standard empty uncond header (calm/mod) OR style-specific contrastive negative header (extreme acting)."""
+        if self._active_neg_general and ref_slice is not None and len(ref_slice) > 0:
+            return build_streaming_prefix_13(
+                self.tok, self.model.config,
+                language=self.language,
+                general_text=self._active_neg_general,
+                ref_codes_t12=ref_slice,
+            ).to(self.dev)
+        return build_streaming_prefix_13(
+            self.tok, self.model.config,
+            language="" if self.uncond_empty_lang else self.language,
+            general_text="",
+            ref_codes_t12=None,
+        ).to(self.dev)
 
     @torch.inference_mode()
     def _prefill_from_header_and_history(self) -> None:
@@ -1113,13 +1240,13 @@ class HV18StreamSession:
         if stopped is not None and stopped():
             return {"frames": 0, "ttfb_ms": 0.0, "rebuilt_sw": False}
 
-        # Dynamic GENERAL: refresh + adaptive expressive CFG/Temp/Ref-Length + Sliding Window W=2 check:
+        # Dynamic GENERAL: refresh + style-specific Contrastive Negative Prompting + KV pivot flush:
         rebuilt_sw = False
         need_prefill = self.chunks_completed > self.window_w
         if self.dynamic_general:
             st = (chunk.style or "neutral").strip().lower()
             pc = (chunk.pace or "normal").strip().lower()
-            eff_cfg, eff_temp, new_ref_cap = expressive_profile_for(
+            new_bucket, new_neg_gen, new_neg_inl, eff_cfg, eff_temp, new_ref_cap = contrastive_profile_for(
                 st, pc, chunk.effect,
                 base_cfg=self.base_cfg_scale, base_temp=self.base_temperature,
             )
@@ -1128,11 +1255,25 @@ class HV18StreamSession:
 
             style_changed = (st != self._active_style) or (pc != self._active_pace)
             ref_changed = (new_ref_cap != self._active_ref_cap)
+            neg_changed = (new_neg_gen != self._active_neg_general) or (new_neg_inl != self._active_neg_inline)
+            pivot = (self.chunks_completed > 0) and is_abrupt_emotional_pivot(self._active_bucket, new_bucket)
             periodic_refresh = (
                 self.chunks_completed > 0
                 and (self.chunks_completed % self.window_w == 0)
             )
-            if style_changed or ref_changed or periodic_refresh:
+
+            if pivot:
+                # Clear calm/roar audio history across abrupt emotional jumps (e.g. calm -> shriek -> relief!)
+                self.history.clear()
+                self.pivot_flushes += 1
+                need_prefill = True
+
+            self._active_bucket = new_bucket
+            self._active_neg_inline = new_neg_inl
+            if new_neg_gen:
+                self.contrastive_chunks += 1
+
+            if style_changed or ref_changed or neg_changed or periodic_refresh or pivot:
                 if style_changed:
                     self._active_style = st
                     self._active_pace = pc
@@ -1140,14 +1281,18 @@ class HV18StreamSession:
                 elif periodic_refresh:
                     self._general_refresh_count += 1
                 self._active_ref_cap = new_ref_cap
+                self._active_neg_general = new_neg_gen
                 new_gen = dynamic_general_for(st, pc, refresh_index=self._general_refresh_count)
-                if new_gen != self.general_text or ref_changed:
+                if new_gen != self.general_text or ref_changed or neg_changed:
                     self.general_text = new_gen
+                    ref_slice = self._sliced_ref(self._active_ref_cap)
                     self.cond_header = build_streaming_prefix_13(
                         self.tok, self.model.config,
                         language=self.language, general_text=self.general_text,
-                        ref_codes_t12=self._sliced_ref(self._active_ref_cap),
+                        ref_codes_t12=ref_slice,
                     ).to(self.dev)
+                    if self.use_cfg:
+                        self.uncond_header = self._build_uncond_header(ref_slice)
                     self.general_updates += 1
                     need_prefill = True
 
@@ -1169,7 +1314,12 @@ class HV18StreamSession:
 
         uncond_in = None
         if self.use_cfg:
-            u_text = strip_inline_directions(chunk.clean_text) or chunk.clean_text
+            u_clean = strip_inline_directions(chunk.clean_text) or chunk.clean_text
+            u_text = (
+                f"({self._active_neg_inline}) {u_clean}"
+                if (self._active_neg_inline and self._active_neg_general and self.ref_codes is not None and len(self.ref_codes) > 0)
+                else u_clean
+            )
             u_ids = (
                 [STREAM_EVENT_TOKENS["TEXT_START"]]
                 + self.tok.encode(u_text, add_special_tokens=False)
@@ -1256,7 +1406,10 @@ class HV18StreamSession:
                         if self.use_cfg:
                             s_cond = stop_logits[0:1]
                             s_unc = stop_logits[1:2]
-                            s_guided = s_unc + self.cfg_scale * (s_cond - s_unc)
+                            # Cap stop-head CFG at 2.0 so high contrastive acting CFG (2.5-2.9)
+                            # never triggers premature EOS when cond has a timed burst/shriek!
+                            stop_cfg = min(self.cfg_scale, 2.0)
+                            s_guided = s_unc + stop_cfg * (s_cond - s_unc)
                         else:
                             s_guided = stop_logits[0:1]
                         stop_prob = float(torch.softmax(s_guided, dim=-1)[0, 1].item())
