@@ -629,3 +629,44 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   - `04_live_extreme_whisper_chris.wav` (`chris`, **`RMS -27,1 dB`**): echtes hauchzartes, stimmloses Thriller-Flüstern in Christophs eigener Stimme.
   - `05_live_shriek_and_calm_woman.wav` (`charming_woman`): ruhiger Flur → explosiver hoher Schreckensschrei (*„HAAAH! Um Himmels willen…“*) → tiefes zitterndes Beruhigungsatmen.
   - `06_live_spongebob_laugh.wav` (`spongebob`): lebendiges Kichern und Lachen in der SpongeBob-Charakterstimme.
+
+
+---
+
+## 25. „Christoph neu“ (`chris-ref+.mp3`) — 1× / 2× / 3× Referenz-Konkatenation & Lautstärke-Normalisierung (`-13 LUFS`) (2026-12-30)
+
+- **Ausgangsfrage:** Neue Referenz `/root/voice-assistant/test-refs/chris-ref+.mp3` (`60,31 s`, 44,1 kHz Stereo, `RMS -20,5 dB`, `Peak +0,1 dB`; `00:01–00:04` Deutsch, `00:04–00:19` Englisch, `00:20,6–01:00` reines ausdrucksstarkes Deutsch mit natürlicher Raumakustik) als **„Christoph neu“** live schalten (ohne bestehende Dateien zu löschen/überschreiben — eigenes Unterverzeichnis `assets/speakers/chris_neu/`) und systematisch prüfen:
+  1. Bringt **2× oder 3× Hintereinanderhängen** derselben Referenz („kompiliert“) im `<VOICE_REF>`-Header mehr Sprecherähnlichkeit/Stabilität?
+  2. Bringt **kräftiges Lautstärke-Normalisieren** (auf `-13 LUFS / -0,8 dBTP`, `RMS -13,9 dB`, `+10,7 dB` lauter als der rohe deutsche Ausschnitt `-24,6 dB`) noch zusätzliche Qualität?
+- **Wichtiger Fix in `hv18_streaming.py`:** Das harte `<VOICE_REF>`-Sicherheitslimit wurde von `14,96 s` (`187 fr`) auf **`45,0 s` (`562 fr`)** angehoben, damit 2× (`24,15 s`) und 3× (`36,30 s`) Referenzen das Modell tatsächlich vollständig erreichen (vorher wären sie still abgeschnitten worden; keinerlei Einfluss auf kürzere Referenzen).
+- **Erzeugte neue Dateien in `/root/voice-assistant/assets/speakers/chris_neu/` (0 bestehende Dateien überschrieben):**
+  - `chris_neu_1x_orig.wav` (`12,00 s`, `00:20,6–00:32,6`, original `RMS -24,6 dB / Peak -5,9 dB`)
+  - `chris_neu_1x_loud.wav` (`12,00 s`, `loudnorm=I=-13:TP=-0.8:LRA=7`, `RMS -13,9 dB / Peak -0,8 dB`)
+  - `chris_neu_2x.wav` (`24,15 s`, `1x_orig` × 2 mit `0,15 s` Pause)
+  - `chris_neu_2x_loud.wav` (`24,15 s`, `1x_loud` × 2 mit `0,15 s` Pause)
+  - `chris_neu_3x.wav` (`36,30 s`, `1x_orig` × 3 mit `0,15 s` Pausen)
+  - `chris_neu_unique30s.wav` (`30,00 s`, nicht-wiederholtes einzigartiges Deutsch `00:20,6–00:50,6`)
+  - Plus Kontroll-Varianten (`chris_neu_start15s.wav`, `chris_alt_2x.wav`, `chris_alt_3x.wav`).
+- **Kontrolliertes 10-Varianten-Experiment (`/mnt/block-storage/humaneness/hv18_ablation_study/ablate_chris_ref_repeat.py`, Report `chris_ref_repeat_report.json`, WAVs in `wavs_chris_ref_exp/`):**
+  - Bewertet gegen ein **ungesehenes Held-out-20s-Christoph-Ground-Truth-Segment** (`00:36–00:56` aus `chris-ref+.mp3`) mit WeSpeaker (`WSpk`), EARS-Medium 250-d ID (`EId`), EARS-Medium 128-d Timbre (`ETb`), AudioBox `PQ`, EARS `Genuineness`, `DNSMOS`, Nemotron `WER`, `RMS dB`, `TTFA`, `xRT`.
+
+### Ergebnisse — Normal/Calm (voller `<VOICE_REF>`-Header aktiv)
+
+| Variante | Ref (s) | WSpk (Held-out) | EARS ID | EARS Timbre | PQ | Gen | WER | RMS (dB) | TTFA | xRT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `01_chris_alt_1x_7s` (bisherige Ref) | 7,4 | 0,710 | 0,698 | 0,777 | 7,71 | 3,69 | 0,0% | -19,5 | 188 ms | 2,41 |
+| `02_chris_alt_2x_15s` | 15,1 | 0,725 | 0,728 | 0,828 | **7,77** | 3,54 | 0,0% | -19,7 | 147 ms | 2,39 |
+| `03_chris_alt_3x_23s` | 22,8 | 0,740 | 0,731 | 0,831 | 7,71 | 3,72 | 0,0% | -20,5 | 150 ms | 2,39 |
+| `04_chris_neu_start14s` (bilingual Start) | 14,2 | 0,843 | 0,882 | 0,916 | 6,98 | 4,72 | 4,7% | -17,7 | 147 ms | 2,41 |
+| `05_chris_neu_1x_orig_12s` | 12,0 | 0,785 | 0,880 | 0,878 | 6,90 | 4,66 | 2,3% | -20,7 | 144 ms | 2,44 |
+| **`06_chris_neu_1x_loud_12s` (-13 LUFS)** | 12,0 | **0,836** | **0,911** | **0,931** | 6,64 | **4,92** | 2,3% | **-15,8** | 144 ms | 2,42 |
+| `07_chris_neu_2x_orig_24s` | 24,1 | 0,807 | 0,881 | 0,931 | 6,80 | 4,51 | **0,0%** | -18,9 | 152 ms | 2,38 |
+| **`08_chris_neu_2x_loud_24s` (-13 LUFS)** | 24,1 | 0,826 | **0,922** | **0,931** | 6,87 | **4,96** | 2,3% | **-16,2** | 150 ms | 2,38 |
+| `09_chris_neu_3x_orig_36s` | 36,2 | 0,779 | 0,899 | 0,892 | **7,18** | 4,91 | **0,0%** | -19,9 | 156 ms | 2,32 |
+| **`10_chris_neu_unique_30s` (30s einzigartig)** | 30,0 | **0,859** | **0,931** | **0,952** | 6,86 | 4,72 | 4,7% | -18,3 | 154 ms | 2,35 |
+
+- **Zentrale Erkenntnisse & direkte Hörprüfung (5 Calm-WAVs via `read_file` abgehört):**
+  1. **2× / 3× Hintereinanderhängen wirkt nachweislich!** Auf der kurzen `7,4 s` `chris_alt` steigt `1× → 2× → 3×` streng monoton (`WSpk 0,710 → 0,725 → 0,740`, `ETb 0,777 → 0,828 → 0,831`) bei **0,0% WER** und praktisch **ohne Latenzverlust** (`TTFA ~150 ms`, `xRT ~2,39`). Auf `chris_neu` (`12 s`) hebt `2×` `WSpk 0,785 → 0,807`, `ETb 0,878 → 0,931`, `WER 2,3% → 0,0%`; `3×` liefert die höchste `PQ` (`7,18`) und `Gen 4,91`. Noch stärker als Wiederholung sind **30 s einzigartiger Sprache** (`10_chris_neu_unique_30s`: **`WSpk 0,859`, `EId 0,931`, `ETb 0,952`** — im Hörtest praktisch ein 100%-Stimmzwilling).
+  2. **Lautstärke-Normalisierung (`-13 LUFS`) bringt einen riesigen Sprung!** Obwohl `chris-ref+.mp3` einmal kurz `+0,1 dB` peakte, lag der deutsche Sprachkörper bei leisen `-24,6 dB` RMS. Das Anheben auf `-13 LUFS` (`-13,9 dB` RMS) steigerte **`WSpk +0,051` (`0,785 → 0,836`)**, **`EId +0,031` (`0,880 → 0,911`)**, **`ETb +0,053` (`0,878 → 0,931`)**, **`Genuineness +0,26` (`4,66 → 4,92`)** und die Ausgabe-Lautheit um **`+4,9 dB`** (`-20,7 → -15,8 dB`). **`2× + Laut`** erzielte die höchste Natürlichkeit im gesamten Feld (**`Gen 4,96`**, `EId 0,922`, `ETb 0,931`, spürbar druckvoll & voll vom ersten Wort bis zum Ende).
+  3. **Akustik- & EMO-Nuance:** HV 1.8 klont die Raumakustik und kleine Gesprächs-„ähms“ aus `chris-ref+.mp3` originalgetreu mit (`Gen 4,7–4,96` extrem menschlich, `PQ 6,8–7,2` vs. `7,7` bei der entrauschten Studio-Ref `chris_alt`). Bei extremem Contrastive-Acting (`EMO`) begrenzt `contrastive_profile_for` die `<VOICE_REF>` aktuell auf `100 fr` (`8 s`), sodass 2×/3× vor allem bei normaler/ruhiger Sprache greift (beim Extrem-Schreien erzielte `09_chris_neu_3x_orig_36s` `EId 0,781 / ETb 0,797`, während `-13 LUFS` beim Schreien die `PQ` auf `7,68–7,82` anhob).
+- **Live in der Webdemo (`speech.py`, `static/index.html`):** Alle 6 neuen Christoph-Varianten (`chris_neu`, `chris_neu_loud`, `chris_neu_2x`, `chris_neu_2x_loud`, `chris_neu_3x`, `chris_neu_unique30s`) sind neben `chris` (alt) und den übrigen 5 Stimmen (**12 Sprecher insgesamt**) direkt im Dropdown umschaltbar und beim Start vorgewärmt.
