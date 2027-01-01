@@ -27,14 +27,14 @@ Everyday calm conversation stays **100% untouched in Tier 0** (empty `uncond`, M
 
 | Bucket / Tier | Trigger Styles / Bursts | Unconditional (`B=2`) Contrastive Repulsion | `cfg` (Audio / Stop) | `T` | `<VOICE_REF>` | Verified EARS-Medium Result |
 |---|---|---|---:|---:|---:|---|
-| **Tier 0 · Calm Default** | `neutral`, `warm`, `conversational`, `casual`, `storytelling`, `news`, `narration`, `technical`, `monotone`, `contentment`, `interest`, `concentration` (`pace=normal`) | *None* (standard empty `uncond`, `ref=None`, `GENERAL=""`) | `2.0 / 2.0` | `0.76` | Full | Natural everyday speech (`14.5–15.5 c/s`, `PQ 7.85+`, `WSpk 0.85+`) |
-| **Tier 1 · Moderate / Pace** | Other non-calm styles or explicit pace `[fast]`/`[slow]`/`[very_fast]`/`[very_slow]` | *None* (standard empty `uncond`, dynamic `GENERAL:`) | `2.2–2.4 / 2.0` | `0.78` | `63 fr` *(full for `formal`)* | Crisp style & pace control (`8.1–22 c/s`) |
-| **`scream` (Roar / Shriek)** | `shout`, or bursts `[scream]`, `[shriek]` | `<VOICE_REF>` + *"calm, quiet, soft, whispered, gentle, polite, flat, steady, unemotional monotone studio reading voice"* | **`2.9 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Full-lungs hoarse roaring (**`Anger +7.16`**, **`Tension +3.83`**, **`+8.8 dB`**, `0% WER`) |
-| **`anger`** | `angry`, `rant` | Same calm/quiet repulsion | **`2.6 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Fierce pressurized furious rant through 10+ sentences |
+| **Tier 0 · Calm Default** | `neutral`, `warm`, `conversational`, `casual`, plain `amused` *(no burst)*, `storytelling`, `news`, `narration`, `technical`, `monotone`, `contentment`, `interest`, `concentration` (`pace=normal`) | *None* (standard empty `uncond`, `ref=None`; grounded `MALE_TIMBRE_GENERAL` for male voices, `GENERAL=""` for female) | `2.0 / 2.0` | `0.76` | Full | Grounded, calm, natural everyday speech (**`103.8 Hz`**, **`11.6–12.5 c/s`**, **`Gen 4.45`**, **`WSpk 0.723`**, zero forced friendliness) |
+| **Tier 1 · Moderate / Nuanced / Pace** | 19 nuanced styles (`teasing`, `contempt`, `awe`, `affection`, `longing`, `pride`, `triumph`, `disgust`, `bitterness`, `doubt`, `embarrassment`, `impatient`, …) or explicit pace `[fast]`/`[slow]`/`[very_fast]`/`[very_slow]` | *None* (standard empty `uncond`, dynamic `GENERAL:`) | `2.2–2.45 / 2.0` | `0.78` | `63 fr` *(full for `formal`)* | Vivid mid-turn emotional nuances & crisp pace control (`8.1–22 c/s`) |
+| **`scream` (Roar / Shriek)** | `shout`, or bursts `[scream]`, `[shriek]` | `<VOICE_REF>` + *"calm, quiet, soft, whispered, gentle, polite, mild, smiling, relaxed, moderate, flat unemotional monotone studio reading voice"* | **`3.2 / 2.0`** | `0.79` | `63 fr` (`5 s`) | Full-lungs hoarse roaring (**`RMS −13.9 dB`**, **`Anger +7.16`**, **`Tension +3.83`**, **`WSpk 0.567`**, `0% WER`) |
+| **`anger`** | `angry`, `rant` | Same calm/quiet/polite repulsion | **`3.0 / 2.0`** | `0.79` | `100 fr` *(`63 fr` for `rant`)* | Fierce pressurized furious anger/rant (`WSpk 0.637`, `PQ 7.93`, `0% WER`) through 10+ sentences |
 | **`whisper`** | `whisper`, `asmr` | `<VOICE_REF>` + *"loud, booming, projected, resonant full-voiced normal speaking voice, shouting, firm broadcast narration"* | **`2.5 / 2.0`** | `0.78` | `100 fr` (`8 s`) | True voiceless close-mic whisper (**`-28.9` to `-30.5 dB`**, **`WHIS +0.61..+0.96`**, **`ASMR +1.18`**) |
 | **`cry`** | `crying`, `distress`, `pain`, `helplessness`, or `[sob]`/`[sniffle]` | `<VOICE_REF>` + *"calm, cheerful, composed, steady, dry, confident, flat unemotional studio news reading voice"* | **`2.6 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Heartbreaking wet choking sobs (**`Pain +4.66..+4.91`**, **`Distress +4.34`**, **`PQ 7.86`**, `0% WER`) |
 | **`fear`** | `fear`, `surprised`, or `[gasp]` | `<VOICE_REF>` + *"calm, quiet, relaxed, bored, flat, steady, unemotional monotone studio reading voice"* | **`2.6 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Sharp terrified gasp + trembling panic (**`Surprise +5.34..+5.81`**, `PQ 7.73–8.05`) |
-| **`laugh`** | `ecstasy`, `elation`, or `[giggle]`/`[laugh]` (or `amused`+`[chuckle]`) | `<VOICE_REF>` + *"serious, stern, flat, deadpan, solemn, sad, monotone unamused studio reading voice"* | **`2.7 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Infectious natural giggling & laughing right through words (**`Amusement +3.83`**, **`Gen 4.37`**, `0% WER`) |
+| **`laugh`** | `ecstasy`, `elation`, or `[giggle]`/`[laugh]` (or `amused`+`[chuckle]`) | `<VOICE_REF>` + *"serious, stern, flat, deadpan, solemn, sad, high-pitched, squeaky, shrill, thin monotone studio reading voice"* | **`2.7 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Warm chest-resonant natural laughing without high pitch jumps (**`F0 138→103 Hz`**, **`p90 260→154 Hz`**, `PQ 7.90`, `0% WER`) |
 | **`relief`** | `relieved` + `[deep_breath]`/`[relief_sigh]`/`[sigh]`/`[panting]`/`[heavy_breathing]` | `<VOICE_REF>` + *"loud, shouting, angry, rushed, stiff, robotic, breathless panicked screaming"* | **`2.5 / 2.0`** | `0.78` | `100 fr` (`8 s`) | Deep organic shaky exhale & heart-slowing calm recovery (**`dArou +2.81`**) |
 
 ---
@@ -43,9 +43,15 @@ Everyday calm conversation stays **100% untouched in Tier 0** (empty `uncond`, M
 
 > **Golden Rule:** Always write inline `(...)` cues and `GENERAL:` in **English** even for German dialogue (German inline cues cause ~10.5% WER because the model occasionally reads cue words aloud). Describe **physical vocal anatomy** (breath support, vocal fold tension, throat constriction, voiceless airflow, cracking pitch) rather than vague adjectives like *"very emotional"*.
 
-### 3.1 Aggressive Full-Lungs Screaming (`[shout]` + `[scream]`)
+### 3.1 Aggressive Full-Lungs Screaming (`[shout]` + `[scream]` / `[rant]` / `[angry]`)
 - **LLM output:** `[shout] [scream] Hör sofort auf damit! Lass endlich die verdammten Finger davon! [rant] Ich hab dir hundertmal gesagt, dass du das nicht anfassen sollst, raus hier, sofort!`
-- **Key tricks:** Contrastive `scream` repulsion (`CFG=2.9`), timed `(loud intense scream, 0.65 seconds)`, normal German casing (never ALL-CAPS!).
+- **Key tricks:** Contrastive `scream` repulsion (`CFG=3.20`, `ref_cap=63`, repelling *calm, quiet, soft, gentle, polite, mild, smiling, relaxed, moderate*) + raw male roar prefix (`Deep, raw, resonant male voice matching the reference speaker.` — **never** prepend "pleasant/warm" on shouts!) + timed `(loud raw furious aggressive scream, 0.70 seconds)`, normal German casing (never ALL-CAPS!). `[angry]` uses `CFG=3.00`, `ref_cap=100` with pure unfiltered anger header (`WSpk 0.637`, `PQ 7.93`, `0% WER`).
+
+### 3.1b Grounded, Calm, Deep Male Timbre Default (Zero Forced Friendliness) & Nuanced Emotions (`GENERAL:`)
+- **Grounded Male Timbre Anchor (default on both HV 1.8 & Large 1.7 for `speaker_gender == "male"`, bypassed for female voices):** Prepending `"Calm, resonant, naturally deep male voice matching the reference speaker, speaking at a relaxed, unhurried, natural everyday pace — completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."` in `GENERAL:` anchors everyday & joyful speech right on Christoph's natural baritone (**`F0 98.6–112.6 Hz`**, ablation **`103.8 Hz`**, **`Gen 4.45`**, **`WSpk 0.723`**, **`WER 4.3%`**) and eliminates high-pitched laughing spikes (`F0 138→103 Hz`, `p90 260→154 Hz`) as well as performative "customer-service" cheerfulness.
+- **Avoid double-slowdown cues & "friendly/smile" tension:** Keep `friendly`, `soft smile`, and `approachable` out of everyday inline cues (`neutral`/`warm`/`conversational`/`casual`), and **never stack** `slightly slower` in BOTH `GENERAL:` and inline cues (stacking slows short turns into sleepy `~8.5 c/s`; keep `relaxed, unhurried, natural everyday pace` in `GENERAL:` only and smooth fluent cues inline!).
+- **Plain `[amused]` vs. true laughter:** Plain `[amused]` (without `[laugh]`/`[giggle]`/`[chuckle]`) stays in Tier 0 (`calm`, `CFG=2.0`, full ref, understated dry warmth) so it never over-acts or turns bubbly (`WSpk 0.581→0.738`, `WER 12%→4%`). Hearty deep-chested laughter triggers whenever `[laugh]`/`[giggle]`/`[chuckle]` or `[ecstasy]` is emitted (`laugh` bucket, `CFG=2.7`, high-pitch repulsion).
+- **Nuanced emotions on demand:** 19 nuanced styles (`teasing`, `contempt`, `awe`, `affection`, `longing`, `pride`, `triumph`, `disgust`, `bitterness`, `doubt`, `embarrassment`, `impatient`, etc.) run at `CFG=2.45`, `ref_cap=63` with dedicated physical cues for vivid mid-turn shifts.
 
 ### 3.2 Devastated Desperate Crying (`[crying]` + `[sob]` / `[sniffle]`)
 - **LLM output:** `[crying] Bitte, [sob] geh jetzt nicht einfach weg! Ich halte das wirklich nicht mehr aus, [sniffle] es tut so unfassbar weh, bitte lass mich jetzt nicht ganz allein!`
@@ -82,10 +88,29 @@ Pace tags are gated by `allowed_paces_for_user(user_text)` in [`performance.py`]
 
 ---
 
-## 5. Complete Tag Reference (40 Emotions · 18 Styles · 23 Vocal Bursts · 6 Voices)
+## 5. Complete Tag Reference (40 Emotions · 18 Styles · 23 Vocal Bursts · 15 Voices)
 
-- **6 Selectable Webdemo Voices (all 48 kHz mono, `-17 LUFS / -1 dBTP` normalized):** `thorsten` (Standard), `chris` (Christoph), `fairy` (Fairy/Fee), `goblin` (School Goblin), `charming_woman` (Charming Woman), `spongebob` (SpongeBob).
+- **15 Selectable Webdemo & API Voices (Web + APK Default: `chris_sidon_hybrid`):** `chris_sidon_hybrid` (**Christoph SIDON Hybrid — Standard**), `chris_sidon_fluent`, `chris_sidon_hybrid_raw`, `thorsten`, `chris`, `chris_neu`, `chris_neu_loud`, `chris_neu_2x`, `chris_neu_2x_loud`, `chris_neu_3x`, `chris_neu_unique30s`, `fairy` (`female`), `goblin`, `charming_woman` (`female`), `spongebob`.
 - **All 40 Emo-Taxonomy Emotions:** `affection`, `amused`, `angry`, `awe`, `bitterness`, `concentration`, `confusion`, `contemplation`, `contempt`, `contentment`, `disappointment`, `disgust`, `distress`, `doubt`, `ecstasy`, `elation`, `embarrassment`, `exhausted`, `fear`, `gratitude`, `helplessness`, `hope`, `impatient`, `infatuation`, `interest`, `intoxicated`, `jealousy`, `longing`, `lust`, `malice`, `numbness`, `pain`, `pride`, `relieved`, `sad`, `shame`, `sourness`, `surprised`, `teasing`, `triumph`.
 - **All 18 Speaking Styles:** `asmr`, `authoritative`, `cartoon`, `casual`, `conversational`, `crying`, `dramatic`, `formal`, `informal`, `monotone`, `narration`, `news`, `playful`, `rant`, `shout`, `slurred`, `storytelling`, `technical`, `whisper` *(plus `warm` / `neutral`)*.
 - **All 23 Vocal Bursts (usable at start OR mid-sentence!):** `chuckle`, `laugh`, `giggle`, `gasp`, `shriek`, `scream`, `sigh`, `relief_sigh`, `exasperated_sigh`, `sob`, `sniffle`, `yawn`, `groan`, `exhausted_groan`, `ahem`, `hum`, `soft_hum`, `panting`, `heavy_breathing`, `deep_breath`, `mumble`, `grunt`, `pause`.
 - **Unconditional CFG Branch:** Strip `(...)` and `[...]` from `clean_text`; use empty `uncond` (`uncond_empty_lang=True`, `ref=None`) for calm/moderate styles, and `<VOICE_REF>` + style-specific opposite `neg_general`/`neg_inline` for extreme acting tiers (`stop_cfg = min(cfg_scale, 2.0)`). Always send `TEXT_FINAL` (`151661`) + `final_stop_thresh = 0.65` on the terminal chunk.
+
+---
+
+## 6. Cross-Turn Emotional Continuity & Live Strategy Switcher
+
+To prevent emotional whiplash across conversational turns while keeping zero speaker drift and full extreme-acting contrast, Robby supports **6 live-switchable transition strategies** (`emotion_continuity.py`, WebSocket control `transition_strategy`, Web UI dropdown `#transition-strategy`):
+
+| Strategy ID | Default | Mechanism | 5-Turn Live Benchmark (`chris_sidon_hybrid`) |
+|---|:---:|---|---|
+| **`llm_state`** | **Yes** | `EmotionStateTracker` feeds rolling emotional arc + user mood into LLM prompt for organic bridging clauses + `smooth_transitions=True` intra-turn cues | **#1** `WSpk=0.676` (`T5−T1=+0.002`), `EId=0.758`, `ETb=0.820`, `Gen=4.24`, `TTFA=153ms` |
+| `combined_sw` | — | `llm_state` + previous turn's last `(cond, uncond)` chunk (with `TEXT_FINAL` stripped) pre-seeded into SlidingWindow `W=2` | Strongest acoustic carry-over (`PQ=7.86`, `WER=2.5%`, `dRMS=4.7dB`, `T5−T1=−0.046`) |
+| `combined` | — | `llm_state` + last `<=32` RVQ frames (~2.56s) + 3-frame silence bridge appended to conditional `<VOICE_REF>` header | Smooth transitions (`Gen=4.23`), slight speaker dilution (`WSpk=0.639`) |
+| `prev_tail_ref` | — | Header tail carry-over only (standard LLM prompt) | Lowest loudness jump (`dRMS=3.5dB`), `WSpk=0.639`, `T5−T1=−0.123` |
+| `prev_chunk_sw` | — | SlidingWindow carry-over only (standard LLM prompt) | Highest `PQ=7.88`, but larger abrupt-flip `dRMS=9.6dB` & drift `−0.198` |
+| `baseline` | — | Fixed `<VOICE_REF>` + standard LLM prompt | `WSpk=0.646`, `T5−T1=−0.105`, `Gen=4.14`, `TTFA=161ms` |
+
+- **Anti-Stickiness Guard:** `EmotionStateTracker` starts grounded (`[neutral]`/`[conversational]`/`[warm]`) and explicitly instructs the LLM never to stay stuck on `[amused]`/`[playful]` once a joke finishes or when the user asks for a calmer, more natural tone.
+- **Extreme-Acting Guard:** Acoustic carry-over (`cross_turn_tail_codes` / `prev_chunk_history`) is automatically bypassed for `_EXTREME_NO_CARRY_BUCKETS = {"scream", "whisper", "fear", "anger"}` so extreme acting retains maximum contrastive dynamic range.
+- **Unplayed Anchor & Speaker Reset:** Switching speaker (`tts_speaker`), switching strategy (`transition_strategy`), or interrupting unplayed audio automatically clears acoustic carry-over buffers so there is never stale cross-speaker bleed.

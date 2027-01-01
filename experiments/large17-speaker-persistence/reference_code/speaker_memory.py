@@ -106,6 +106,59 @@ def _norm_tokens(text: str) -> set[str]:
     return {tok for tok in re.findall(r"[^\W_]+", (text or "").casefold()) if len(tok) >= 2}
 
 
+_GUEST_ID_RE = re.compile(r"\bGUEST_\d+\b", re.I)
+RECALL_QUERY_RE = re.compile(
+    r"\b(?:was\s+wei(?:ß|ss)t\s+du|woran\s+erinnerst|erinnerst\s+du\s+dich|kennst\s+du\s+mich|"
+    r"wer\s+bin\s+ich|wie\s+hei(?:ß|ss)e\s+ich|wie\s+hei(?:ß|ss)t\s+mein\w*|"
+    r"was\s+hab(?:e)?\s+ich\s+(?:dir\s+)?(?:erzählt|gesagt)|was\s+hatten\s+wir|"
+    r"letztes\s+mal|über\s+mich|dein\s+gedächtnis|merk(?:e)?\s+dir|"
+    r"what\s+do\s+you\s+know\s+about\s+me|do\s+you\s+remember|who\s+am\s+i|last\s+time)\b",
+    re.I,
+)
+_MEMORY_STOPWORDS = frozenset({
+    "aber", "alle", "alles", "also", "auch", "beim", "bist", "bitte", "dabei", "dafür", "damit",
+    "dann", "dass", "dein", "deine", "deinen", "deiner", "denn", "diese", "diesem", "diesen",
+    "dieser", "dieses", "doch", "dort", "durch", "eigentlich", "eine", "einem", "einen", "einer",
+    "eines", "einfach", "etwas", "euch", "euer", "ganz", "genau", "gerade", "gern", "gerne",
+    "gibt", "ging", "gute", "guten", "habe", "haben", "habt", "halt", "hast", "hatte", "hatten",
+    "heute", "hier", "ihre", "ihrem", "ihren", "ihrer", "immer", "irgendwie", "jetzt", "kann",
+    "kannst", "kein", "keine", "keinen", "klar", "komme", "kommt", "können", "könnte", "kurz",
+    "lange", "lass", "mach", "machen", "macht", "mehr", "mein", "meine", "meinem", "meinen",
+    "meiner", "mich", "mir", "muss", "musst", "nach", "nein", "nicht", "noch", "oder", "ohne",
+    "richtig", "robby", "robbie", "robbi", "sagen", "sagt", "schon", "sehr", "sein", "seine",
+    "seinem", "seinen", "seiner", "seit", "selbst", "sich", "sind", "sofort", "soll", "sollte",
+    "sonst", "über", "unter", "viel", "viele", "vielleicht", "wann", "ware", "waren", "warum",
+    "weiß", "weiss", "weiter", "welche", "welcher", "welches", "wenn", "werde", "werden", "wieder",
+    "wieso", "will", "willst", "wird", "wirklich", "wirst", "woher", "wohin", "wollen", "wurde",
+    "würde", "about", "after", "again", "could", "from", "have", "here", "just", "know", "like",
+    "more", "much", "only", "really", "some", "that", "their", "them", "then", "there", "these",
+    "they", "this", "very", "want", "what", "when", "where", "which", "with", "would", "your",
+})
+
+
+def _sanitize_guest_refs(text: str, speaker_name: str | None = None) -> str:
+    clean = " ".join((text or "").split())
+    if not clean:
+        return ""
+    replacement = speaker_name.strip() if (speaker_name and not _GUEST_ID_RE.search(speaker_name)) else "der Nutzer"
+    return _GUEST_ID_RE.sub(replacement, clean)
+
+
+def _kw_matches_text(kw: str, tokens: set[str], text_lower: str) -> bool:
+    if not kw:
+        return False
+    if kw in tokens:
+        return True
+    if len(kw) >= 4:
+        if kw in text_lower:
+            return True
+        # Bidirectional stem/inflection match for German compounds/plurals (e.g. "kaninchens" <-> "kaninchen", "hunde" <-> "hund")
+        for tok in tokens:
+            if len(tok) >= 4 and (tok in kw or kw in tok):
+                return True
+    return False
+
+
 def client_namespace(headers, client_host: str | None = None, explicit_key: str | None = None) -> str:
     """Derive a stable, sanitized persistence namespace per client IP (or explicit test key)."""
     key = explicit_key or (headers.get("x-robby-memory-key") if headers is not None else None)
@@ -1106,14 +1159,24 @@ class SpeakerMemoryStore:
         speaker_name: str | None = None,
     ) -> dict | None:
         title = " ".join((title or "").split())[:96]
-        summary = " ".join((summary or "").split())[:420]
+        if speaker_name and _GUEST_ID_RE.search(speaker_name):
+            speaker_name = None
+        summary = _sanitize_guest_refs(summary, speaker_name=speaker_name)[:500]
         if not title or not summary:
             return None
         # Never pollute long-context wiki memory with ephemeral GUEST_xx cluster IDs
-        if re.search(r"\bGUEST_\d+\b", title, re.I):
+        if _GUEST_ID_RE.search(title):
             return None
-        triggers = sorted({w.strip().casefold() for w in (trigger_words or []) if isinstance(w, str) and len(w.strip()) >= 2})[:14]
-        related = sorted({c.strip() for c in (related_concepts or []) if isinstance(c, str) and len(c.strip()) >= 2})[:8]
+        triggers = sorted({
+            w.strip().casefold()
+            for w in (trigger_words or [])
+            if isinstance(w, str) and len(w.strip()) >= 2 and not _GUEST_ID_RE.search(w)
+        })[:16]
+        related = sorted({
+            c.strip()
+            for c in (related_concepts or [])
+            if isinstance(c, str) and len(c.strip()) >= 2 and not _GUEST_ID_RE.search(c)
+        })[:10]
         if speaker_name:
             triggers = sorted(set(triggers) | {speaker_name.strip().casefold()})
         now_iso = _now_iso()
@@ -1181,15 +1244,66 @@ class SpeakerMemoryStore:
         )
         return {"article_id": art_id, "title": title, "summary": summary, "trigger_words": triggers, "related_concepts": related}
 
-    def retrieve_memories(self, namespace: str, query_text: str, active_speaker_id: str | None = None, active_speaker_name: str | None = None) -> list[dict]:
-        """BUD-E 1st-order keyword/speaker retrieval + 2nd-order 1-hop relatedConcepts expansion."""
+    def delete_matching_articles(self, namespace: str, query: str, *, speaker_id: str | None = None) -> list[str]:
+        """Delete memory articles whose title or trigger words match an explicit user forget request."""
+        q_lower = (query or "").strip().casefold()
+        q_tokens = {t for t in _norm_tokens(q_lower) if len(t) >= 3 and t not in _MEMORY_STOPWORDS}
+        if not q_lower and not q_tokens:
+            return []
+        deleted_titles: list[str] = []
+        with self.lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT article_id, speaker_id, title, trigger_words_json FROM memory_articles WHERE namespace = ?",
+                (namespace,),
+            ).fetchall()
+            for r in rows:
+                if speaker_id and r["speaker_id"] and r["speaker_id"] != speaker_id:
+                    continue
+                title_l = (r["title"] or "").casefold()
+                kws = [w.casefold() for w in json.loads(r["trigger_words_json"] or "[]")]
+                matched = (q_lower == title_l) or (len(q_lower) >= 4 and q_lower in title_l)
+                if not matched and q_tokens:
+                    hay = _norm_tokens(title_l) | set(kws)
+                    matched = any(_kw_matches_text(tok, hay, title_l + " " + " ".join(kws)) for tok in q_tokens)
+                if matched:
+                    conn.execute(
+                        "DELETE FROM memory_articles WHERE namespace = ? AND article_id = ?",
+                        (namespace, r["article_id"]),
+                    )
+                    deleted_titles.append(r["title"])
+        for t in deleted_titles:
+            self._log_event(namespace, "MEMORY_DELETED", f"Wiki-Notiz „{t}“ auf Nutzerwunsch vergessen.")
+        return deleted_titles
+
+    def retrieve_memories(
+        self,
+        namespace: str,
+        query_text: str,
+        active_speaker_id: str | None = None,
+        active_speaker_name: str | None = None,
+        *,
+        context_text: str = "",
+        anti_hijack_blocked: bool = False,
+        max_articles: int = 8,
+    ) -> list[dict]:
+        """BUD-E hybrid retrieval: speaker-aware + bidirectional stem/content matching + recall mode + 1-hop graph + core grounding."""
+        if anti_hijack_blocked:
+            return []
         q_tokens = _norm_tokens(query_text)
+        q_content = {t for t in q_tokens if len(t) >= 4 and t not in _MEMORY_STOPWORDS}
         q_lower = (query_text or "").casefold()
+        ctx_tokens = _norm_tokens(context_text)
+        ctx_lower = (context_text or "").casefold()
+        is_recall = bool(RECALL_QUERY_RE.search(query_text or ""))
+
         with self.lock, self._connect() as conn:
             rows = conn.execute(
                 "SELECT * FROM memory_articles WHERE namespace = ? ORDER BY updated_at DESC",
                 (namespace,),
             ).fetchall()
+        if not rows:
+            return []
+
         articles = []
         for r in rows:
             articles.append({
@@ -1200,42 +1314,94 @@ class SpeakerMemoryStore:
                 "summary": r["summary"],
                 "trigger_words": json.loads(r["trigger_words_json"]),
                 "related_concepts": json.loads(r["related_concepts_json"]),
+                "hit_count": int(r["hit_count"]),
                 "updated_at": r["updated_at"],
             })
 
+        # Multi-speaker privacy filter: if an enrolled speaker is confirmed, don't leak another speaker's
+        # private notes unless explicitly referenced by name in the query.
+        accessible = []
+        for art in articles:
+            if active_speaker_id and art["speaker_id"] and art["speaker_id"] != active_speaker_id:
+                other_name = (art.get("speaker_name") or "").casefold()
+                if not (other_name and len(other_name) >= 2 and other_name in q_lower):
+                    continue
+            accessible.append(art)
+
         first_order = []
         seen = set()
-        for art in articles:
-            score = 0
-            if active_speaker_id and art["speaker_id"] == active_speaker_id:
-                score += 3
-            elif active_speaker_name and art["speaker_name"] and art["speaker_name"].casefold() == active_speaker_name.casefold():
-                score += 3
+        for art in accessible:
+            score = 0.0
+            is_active_owner = bool(
+                (active_speaker_id and art["speaker_id"] == active_speaker_id)
+                or (
+                    active_speaker_name
+                    and art["speaker_name"]
+                    and art["speaker_name"].casefold() == active_speaker_name.casefold()
+                )
+            )
+            if is_active_owner:
+                score += 4.0
             for kw in art["trigger_words"]:
-                if kw in q_tokens or (len(kw) >= 4 and kw in q_lower):
-                    score += 2
+                kw_l = kw.casefold()
+                if _kw_matches_text(kw_l, q_tokens, q_lower):
+                    score += 3.0
+                elif ctx_tokens and _kw_matches_text(kw_l, ctx_tokens, ctx_lower):
+                    score += 1.5
+            # Title & summary content token overlap catches natural phrasings beyond trigger_words
+            if q_content:
+                art_text = f"{art['title']} {art['summary']}".casefold()
+                art_tokens = {t for t in _norm_tokens(art_text) if len(t) >= 4 and t not in _MEMORY_STOPWORDS}
+                overlap = sum(1 for tok in q_content if _kw_matches_text(tok, art_tokens, art_text))
+                score += min(4.5, overlap * 1.5)
+            if is_recall:
+                if is_active_owner or art["speaker_id"] is None or active_speaker_id is None:
+                    score += 2.5
             if score > 0:
                 first_order.append((score, art))
+
         first_order.sort(key=lambda item: (-item[0], item[1]["updated_at"]), reverse=False)
         selected = []
         concepts = set()
-        for _, art in first_order[:5]:
+        primary_cap = max_articles if is_recall else min(5, max_articles)
+        for _, art in first_order[:primary_cap]:
             selected.append({**art, "order": 1})
             seen.add(art["article_id"])
             concepts.update(c.casefold() for c in art["related_concepts"])
 
         # 2nd-order 1-hop relatedConcepts expansion
-        if concepts:
+        if concepts and len(selected) < max_articles:
             second = []
-            for art in articles:
+            for art in accessible:
                 if art["article_id"] in seen:
                     continue
-                hay = {art["title"].casefold(), *(w.casefold() for w in art["trigger_words"]), *(c.casefold() for c in art["related_concepts"])}
+                hay = {
+                    art["title"].casefold(),
+                    *(w.casefold() for w in art["trigger_words"]),
+                    *(c.casefold() for c in art["related_concepts"]),
+                }
                 if any(c in h or h in c for c in concepts for h in hay):
                     second.append(art)
-            for art in second[:3]:
+            for art in second[: min(3, max_articles - len(selected))]:
                 selected.append({**art, "order": 2})
                 seen.add(art["article_id"])
+
+        # Always-on core grounding: ensure Robby keeps recent core context even on short turns without keywords
+        if len(selected) < 3:
+            for art in accessible:
+                if art["article_id"] in seen:
+                    continue
+                is_core = (
+                    (active_speaker_id and art["speaker_id"] == active_speaker_id)
+                    or art["speaker_id"] is None
+                    or active_speaker_id is None
+                )
+                if not is_core:
+                    continue
+                selected.append({**art, "order": 0})
+                seen.add(art["article_id"])
+                if len(selected) >= 3:
+                    break
 
         if selected:
             with self.lock, self._connect() as conn:
@@ -1442,8 +1608,14 @@ def format_memory_context(articles: list[dict]) -> str:
     """Format retrieved BUD-E wiki-style memory articles for compact system prompt injection."""
     if not articles:
         return ""
-    lines = ["Relevant long-term memory notes (use naturally when helpful, do not recite raw metadata):"]
+    lines = [
+        "Langzeitgedächtnis (nutze diese Fakten natürlich und souverän im Gespräch, ohne jemals 'Datenbank' oder Roh-Metadaten zu erwähnen):"
+    ]
     for art in articles:
-        who = f" ({art['speaker_name']})" if art.get("speaker_name") else ""
-        lines.append(f"- {art['title']}{who}: {art['summary']}")
+        spk = art.get("speaker_name")
+        if spk and _GUEST_ID_RE.search(spk):
+            spk = None
+        who = f" ({spk})" if spk else ""
+        summary = _sanitize_guest_refs(art.get("summary", ""), speaker_name=spk)
+        lines.append(f"- {art['title']}{who}: {summary}")
     return "\n".join(lines)

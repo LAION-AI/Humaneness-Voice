@@ -137,16 +137,26 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertEqual(format_hv18_burst("chuckle"), "(warm spontaneous natural chuckle)")
         self.assertEqual(format_hv18_burst("sob"), "(choked wet trembling sob, 0.70 seconds)")
         self.assertEqual(format_hv18_burst("shriek"), "(loud abrupt terrified shriek, 0.75 seconds)")
-        self.assertEqual(format_hv18_burst("scream"), "(loud intense scream, 0.65 seconds)")
+        self.assertEqual(format_hv18_burst("scream"), "(loud raw furious aggressive scream, 0.70 seconds)")
         self.assertIn("brisk", general_header_for("amused", "fast"))
         self.assertIn("slow", general_header_for("storytelling", "slow"))
         self.assertTrue(inline_cue_for("intoxicated"))
         self.assertTrue(inline_cue_for("triumph"))
 
     def test_dynamic_general_and_varied_inline_cues_prevent_emotion_decay(self):
-        # Calm styles stay Mode 4 empty GENERAL="" at normal pace
-        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0), "")
-        self.assertEqual(dynamic_general_for("neutral", "normal", refresh_index=2), "")
+        from hv18_streaming import MALE_ROAR_TIMBRE_GENERAL, MALE_TIMBRE_GENERAL
+        # Male calm styles get warm deep resonant male timbre anchor; female stays Mode 4 empty GENERAL=""
+        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0, speaker_gender="male"), MALE_TIMBRE_GENERAL)
+        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0, speaker_gender="female"), "")
+        self.assertEqual(dynamic_general_for("neutral", "normal", refresh_index=2, speaker_gender="female"), "")
+        # Shout gets raw deep male roar prefix (never "Pleasant, warm")!
+        shout_gen = dynamic_general_for("shout", "normal", refresh_index=0, speaker_gender="male")
+        self.assertIn(MALE_ROAR_TIMBRE_GENERAL, shout_gen)
+        self.assertNotIn("Pleasant, warm", shout_gen)
+        # Amused/laughing avoids high-pitched cues and keeps warm male chest resonance
+        amused_gen = dynamic_general_for("amused", "normal", refresh_index=0, speaker_gender="male")
+        self.assertIn("deep male voice", amused_gen)
+        self.assertNotIn("high buoyant dancing pitch", amused_gen)
         # Expressive emotions get rotating vivid GENERAL headers across SW rebuilds
         g0 = dynamic_general_for("angry", "normal", refresh_index=0)
         g1 = dynamic_general_for("angry", "normal", refresh_index=1)
@@ -216,7 +226,25 @@ class HV18StreamingTests(unittest.TestCase):
         b_scr, ng_scr, ni_scr, cfg_s, t_s, rc_s = contrastive_profile_for("shout", "normal", "scream")
         self.assertEqual(b_scr, "scream")
         self.assertIn("calm, quiet", ng_scr)
-        self.assertEqual((cfg_s, t_s, rc_s), (2.9, 0.78, 100))
+        self.assertEqual((cfg_s, t_s, rc_s), (3.2, 0.79, 63))
+
+        # Plain [amused] without a laugh burst stays calm/grounded (no forced chuckling/over-acting!)
+        b_am, ng_am, ni_am, cfg_am, _, rc_am = contrastive_profile_for("amused", "normal")
+        self.assertEqual((b_am, ng_am, ni_am, cfg_am, rc_am), ("calm", "", "", 2.0, None))
+
+        # Laugh profile actively repels high-pitched/squeaky/shrill pitch jumps
+        b_la, ng_la, ni_la, cfg_l, _, _ = contrastive_profile_for("amused", "normal", "laugh")
+        self.assertEqual(b_la, "laugh")
+        self.assertIn("high-pitched", ng_la)
+        self.assertEqual(cfg_l, 2.7)
+
+        # Large 1.7 / Small RL prompts() API also applies gender-aware grounded male timbre default
+        from performance import SpeechPiece, prompts
+        g_male, _, _, _, _ = prompts(SpeechPiece("warm", ("Hallo zusammen!",)), "de", "large17", speaker_gender="male")
+        g_female, _, _, _, _ = prompts(SpeechPiece("warm", ("Hallo zusammen!",)), "de", "large17", speaker_gender="female")
+        self.assertIn("naturally deep male voice", g_male)
+        self.assertIn("zero forced friendliness", g_male)
+        self.assertNotIn("deep male voice", g_female)
 
         b_wh, ng_wh, _, cfg_w, _, _ = contrastive_profile_for("whisper", "normal")
         self.assertEqual(b_wh, "whisper")
@@ -234,6 +262,84 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertTrue(is_abrupt_emotional_pivot("calm", "whisper"))
         self.assertFalse(is_abrupt_emotional_pivot("calm", "calm"))
         self.assertFalse(is_abrupt_emotional_pivot("scream", "anger"))
+
+    def test_emotion_continuity_strategies_and_tracker(self):
+        from emotion_continuity import (
+            DEFAULT_TRANSITION_STRATEGY,
+            EmotionStateTracker,
+            normalize_strategy,
+            strategy_catalog,
+            uses_llm_state,
+            uses_prev_chunk_sw,
+            uses_prev_tail_header,
+            uses_smooth_transitions,
+        )
+
+        self.assertEqual(DEFAULT_TRANSITION_STRATEGY, "llm_state")
+        catalog = strategy_catalog()
+        ids = [row["id"] for row in catalog]
+        self.assertEqual(ids, ["llm_state", "combined_sw", "combined", "prev_tail_ref", "prev_chunk_sw", "baseline"])
+        self.assertEqual(normalize_strategy("unknown_mode"), DEFAULT_TRANSITION_STRATEGY)
+        self.assertEqual(normalize_strategy("COMBINED_SW"), "combined_sw")
+
+        # Verify strategy matrix flags
+        self.assertTrue(uses_llm_state("llm_state") and uses_llm_state("combined") and uses_llm_state("combined_sw"))
+        self.assertFalse(uses_llm_state("baseline") or uses_llm_state("prev_tail_ref") or uses_llm_state("prev_chunk_sw"))
+        self.assertTrue(uses_prev_tail_header("prev_tail_ref") and uses_prev_tail_header("combined"))
+        self.assertFalse(uses_prev_tail_header("llm_state") or uses_prev_tail_header("combined_sw"))
+        self.assertTrue(uses_prev_chunk_sw("prev_chunk_sw") and uses_prev_chunk_sw("combined_sw"))
+        self.assertFalse(uses_prev_chunk_sw("llm_state") or uses_prev_chunk_sw("combined"))
+        self.assertFalse(uses_smooth_transitions("baseline"))
+        self.assertTrue(uses_smooth_transitions("llm_state") and uses_smooth_transitions("combined_sw"))
+
+        tracker = EmotionStateTracker()
+        p0 = tracker.format_llm_prompt()
+        self.assertIn("[warm]", p0)
+        self.assertIn("[neutral]", p0)
+        tracker.record_turn(start_style="warm", end_style="amused", user_emotion="playful", spoken_text="Haha, na sowas!")
+        p1 = tracker.format_llm_prompt(user_emotion="sad, vulnerable")
+        self.assertIn("[amused]", p1)
+        self.assertIn("warm->amused", p1)
+        self.assertIn("sad, vulnerable", p1)
+        self.assertIn("NIEMALS aus Gewohnheit in `[amused]`", p1)
+        tracker.reset()
+        self.assertIsNone(tracker.current_style)
+        self.assertEqual(len(tracker.arc), 0)
+
+    def test_cross_turn_tail_guard_and_text_final_stripping(self):
+        from collections import deque
+        import torch
+        from hv18_streaming import HV18StreamSession, STREAM_EVENT_TOKENS, _EXTREME_NO_CARRY_BUCKETS
+
+        # Minimal dummy session without loading GPU weights to verify _sliced_ref and last_history_entry
+        sess = object.__new__(HV18StreamSession)
+        sess.ref_codes = np.full((80, MOSS_N_VQ), 1, dtype=np.uint16)
+        sess.cross_turn_tail_codes = np.full((20, MOSS_N_VQ), 2, dtype=np.uint16)
+        sess.engine = SimpleNamespace(silence_bridge_codes=lambda n=3: np.zeros((n, MOSS_N_VQ), dtype=np.uint16))
+
+        # Everyday emotion (mod, ref_cap=63): MUST carry tail on cond header, omit on uncond header
+        sess._active_bucket = "mod"
+        cond_ref = sess._sliced_ref(63, include_tail=True)
+        uncond_ref = sess._sliced_ref(63, include_tail=False)
+        self.assertEqual(cond_ref.shape, (63 + 3 + 20, MOSS_N_VQ))
+        self.assertEqual(uncond_ref.shape, (63, MOSS_N_VQ))
+        self.assertTrue((cond_ref[-20:] == 2).all())
+
+        # Extreme acting buckets must suppress cross-turn tail to keep full dynamic range
+        for bucket in _EXTREME_NO_CARRY_BUCKETS:
+            sess._active_bucket = bucket
+            self.assertEqual(sess._sliced_ref(63, include_tail=True).shape, (63, MOSS_N_VQ))
+
+        # last_history_entry() must strip TEXT_FINAL rows so carried-over SW blocks don't terminate the next turn
+        tf = STREAM_EVENT_TOKENS["TEXT_FINAL"]
+        c_blk = torch.tensor([[101, 0], [tf, 0], [102, 5]], dtype=torch.long)
+        u_blk = torch.tensor([[101, 0], [tf, 0], [103, 6]], dtype=torch.long)
+        sess.history = deque([(c_blk, u_blk)], maxlen=2)
+        c_clean, u_clean = sess.last_history_entry()
+        self.assertNotIn(tf, c_clean[:, 0].tolist())
+        self.assertNotIn(tf, u_clean[:, 0].tolist())
+        self.assertEqual(c_clean.shape[0], 2)
+        self.assertEqual(u_clean.shape[0], 2)
 
 
 if __name__ == "__main__":

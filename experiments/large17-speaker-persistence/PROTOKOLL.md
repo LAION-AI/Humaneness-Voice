@@ -706,3 +706,129 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   - **`06_sidon_fluent_rich_loud` (live als `chris_sidon_fluent`)** erreichte die höchste reine `chris-ref+`-Ähnlichkeit (`EId 0,875`, `ETb 0,912`, `PQ 7,76`, `WER 0,0%`), komplett ohne „äh“, minimal ruhiger im Erzähltempo.
   - **`08_sidon_hybrid_oldraw_loud` (live als `chris_sidon_hybrid_raw`)** kombiniert das unveränderte alte Studio-Ref direkt mit SIDON-Neu (`WOld 0,767`, `PQ 7,78`, `WER 0,0%`).
 - **Live in der Webdemo (`speech.py`, `static/index.html`):** Alle 3 neuen SIDON-Varianten sind neben den bisherigen Referenzen (15 Stimmen gesamt) direkt im Dropdown auswählbar und vorgewärmt.
+
+
+---
+
+## 27. Organische Emotionsübergänge zwischen Turns: 6-Strategien-Benchmark & Live-UI-Umschalter (2026-12-30)
+
+- **Problemstellung:** Im mehrturnigen Gespräch wirkten spontane Stimmungswechsel zwischen Turns (z. B. heiter/amüsiert → traurig → nostalgisch → aufmunternd) manchmal abrupt, weil jeder neue Turn im LLM-Prompt nur den letzten Stilnamen sah und HV 1.8 ohne Übergangs-Kontinuität startete.
+- **Untersuchte 6 Strategien (`emotion_continuity.py`, `hv18_streaming.py`):**
+  1. `baseline` — Feste `<VOICE_REF>` ohne Cross-Turn-Kontinuität + Standard-LLM-Prompt.
+  2. `llm_state` — **`EmotionStateTracker`** protokolliert den rollenden Emotionsverlauf (`arc`) sowie die akustisch erkannte Nutzerstimmung, instruiert Muse-Glimmer-1.5-30B zu organischen Übergangs-Halbsätzen (`[warm]`/`[soft]` → Ziel-Emotion) und aktiviert sanfte HV-1.8-Intra-Turn-Cues (`smooth_transitions=True`).
+  3. `prev_tail_ref` — Hängt die letzten `<= 32` RVQ-Frames (~2,56 s) + 3-Frame-Stillebrücke (`0,24 s`) der vorigen Antwort an die `<VOICE_REF>` im Conditional-Header an (`uncond_header` bleibt tail-frei; Extrem-Acting `scream`/`whisper`/`fear`/`anger` unterdrückt Carry-Over für volle Dynamik).
+  4. `prev_chunk_sw` — Übernimmt den letzten `(cond, uncond)`-Chunk der vorigen Antwort (mit gestripptem `TEXT_FINAL`-Token!) direkt in die HV-1.8-SlidingWindow-Historie (`W=2`).
+  5. `combined` — `llm_state` + `prev_tail_ref`.
+  6. `combined_sw` — `llm_state` + `prev_chunk_sw`.
+- **Behobene Bugs bei der Implementierung (`hv18_streaming.py`):**
+  1. Alltagsemotionen (`mod`, `laugh`, `cry`, `relief`) setzen `ref_cap` (z. B. `63` oder `100` Frames) — ein früherer Guard `ref_cap is None` deaktivierte Carry-Over fälschlich ab Turn 2. Fix: Expliziter Guard `_EXTREME_NO_CARRY_BUCKETS = frozenset({"scream", "whisper", "fear", "anger"})`.
+  2. Namenskollision `self.prev_tail_codes` zwischen Cross-Turn-Header-Tail und Fallback-Overlap-Decoder behoben (`self.cross_turn_tail_codes`).
+  3. `last_history_entry()` entfernt `STREAM_EVENT_TOKENS["TEXT_FINAL"]` aus übernommenen SlidingWindow-Blöcken, damit der nächste Turn keinen End-of-Utterance-Marker im Präfix sieht.
+- **Kontrollierter 5-Turn-Live-Benchmark (`ablate_emotional_transitions.py`, `emotional_transitions_report.json`, `wavs_emotional_transitions/full_arc__*.wav`, live Muse-Glimmer-1.5-30B + HV 1.8 auf `chris_sidon_hybrid`, bewertet gegen ungesehenes Christoph-SIDON-Segment):**
+
+| Strategie | WSpk | Drift (T5−T1) | EARS ID | EARS Timbre | PQ | Gen | WER | dRMS | TTFA | xRT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `baseline` | 0,646 | −0,105 | 0,753 | 0,805 | 7,85 | 4,14 | 2,4% | 6,7 dB | 161 ms | 2,37 |
+| **`llm_state` (Sieger & Default)** | **0,676** | **+0,002** | **0,758** | **0,820** | 7,77 | **4,24** | 3,1% | 5,6 dB | **153 ms** | 2,37 |
+| `prev_tail_ref` | 0,639 | −0,123 | 0,736 | 0,789 | 7,82 | 4,18 | 2,4% | **3,5 dB** | 153 ms | 2,37 |
+| `prev_chunk_sw` | 0,627 | −0,198 | 0,731 | 0,782 | **7,88** | 4,16 | 2,4% | 9,6 dB | 157 ms | 2,36 |
+| `combined` (`llm_state + prev_tail_ref`) | 0,639 | −0,088 | 0,720 | 0,794 | 7,73 | 4,23 | 3,1% | 5,7 dB | 154 ms | 2,36 |
+| **`combined_sw` (`llm_state + prev_chunk_sw`)** | 0,641 | −0,046 | 0,736 | 0,784 | **7,86** | 4,21 | **2,5%** | 4,7 dB | 156 ms | 2,34 |
+
+- **Direkte Hörprüfung (`full_arc__*.wav` via `read_file` abgehört):**
+  - **`llm_state` (Default)** ist sowohl objektiv (#1 `WSpk=0,676`, quasi Null-Drift `+0,002`, #1 `EId=0,758`, #1 `ETb=0,820`, #1 `Gen=4,24`, schnellste `TTFA=153 ms`) als auch im Hörtest der klare Sieger: Das LLM überbrückt starke Stimmungswechsel natürlich über Übergangssätze (`T2 [amused]` → `T3 [warm] Oh, das tut mir wirklich leid. [sad] ...` → `T4 [sad] ... [warm] ...` → `T5 [warm] ... [amused] ...`), ganz ohne synthetische Stimm-Drift.
+  - **`combined_sw`** ist die sauberste akustische Carry-Over-Variante (`PQ 7,86`, `WER 2,5%`, `dRMS 4,7 dB`, minimaler Drift `−0,046`).
+  - **`prev_tail_ref` / `combined`** glätten Lautheitssprünge am stärksten (`prev_tail_ref dRMS 3,5 dB`), verwässern aber durch ~2,5 s synthetisches Audio neben `ref_cap=63` (5 s) leicht die Sprecheridentität (`WSpk 0,639`, `EId 0,720–0,736`).
+- **Live-Integration (`emotion_continuity.py`, `sessions.py`, `speech.py`, `app.py`, `static/index.html`, `static/client.js`):**
+  - **`llm_state`** ist als Default aktiv (per Env `ROBBY_HV18_TRANSITION_STRATEGY` überschreibbar).
+  - Alle 6 Strategien sind direkt in der Web-UI über das Dropdown `#transition-strategy` (WebSocket-Event `transition_strategy`, persistiert in `sessionStorage`, auch im `/health`-Endpunkt unter `hv18_transition_strategies` sichtbar) live umschaltbar.
+  - 37/37 Unit-Tests (`voice_study/test_*.py`) inkl. neuer Tests für `EmotionStateTracker`, Strategie-Matrix, `_EXTREME_NO_CARRY_BUCKETS`-Guard und `TEXT_FINAL`-Stripping bestanden; End-to-End-Live-WebSocket-Check über 6 Turns inkl. Live-Umschaltung (`llm_state` → `combined_sw` → `combined`) verifiziert.
+
+
+---
+
+## 28. APK/API-Default auf Christoph SIDON Hybrid + Intelligenz- & Gedächtnis-Upgrade (2026-12-30)
+
+- **APK/API-Default-Stimme (`sessions.py`, `speech.py`, `app.py`, `API.md`):**
+  - Ursache gefunden: `Session.tts_speaker` in `sessions.py` stand noch auf `"thorsten"` (nur die Web-UI schickte beim Verbinden aktiv `chris_sidon_hybrid`, während die Android-APK und API-Clients ohne explizites `tts_speaker`-Event bei Thorsten landeten).
+  - Fix: `DEFAULT_TTS_SPEAKER = os.getenv("ROBBY_DEFAULT_TTS_SPEAKER", "chris_sidon_hybrid")` durchgängig als Default in `sessions.py` & `speech.py`, HV-1.8-Warmup auf `self.reference_for(self.default_speaker)` umgestellt, `/health` meldet `tts_reference: "chris_sidon_hybrid_rich_loud"` und `default_tts_speaker: "chris_sidon_hybrid"`.
+- **Kurz- & Langzeitgedächtnis-Upgrade (`sessions.py`, `serve-llm.sh`, `speaker_memory.py`, `identity_resolver.py`, `app.py`):**
+  1. **Kurzzeit-Kontext mehr als verdreifacht:** `Session.history` / `transcript` von `maxlen=10` (5 Turns) auf **`maxlen=32` (16 volle Turns)** erweitert; `serve-llm.sh` KV-Kontext verdoppelt (`--ctx-size 65536 --kv-unified-per-slot 16384`, nur +218 MiB VRAM bei 26,3 GB freiem VRAM auf RTX PRO 6000 Blackwell).
+  2. **Laufende Hintergrund-Session-Kompression:** `summarize_session_background()` verdichtet lange Gespräche (ab Turn 6 alle 4 Turns, 0 ms zusätzliche TTFA) in kompakte Stichpunkte (`session.session_summary`), die im Systemprompt mitlaufen.
+  3. **BUD-E-Retrieval & Privatsphäre massiv verbessert (`speaker_memory.py`):**
+     - Bidirektionales Stem-/Präfix-Matching für deutsche Flexionen (`kaninchens` ↔ `kaninchen`), Titel-/Summary-Content-Overlap und 2-Turn-`context_text`-Auflösung für Folgefragen.
+     - Explizite Recall-Erkennung (`RECALL_QUERY_RE` für *„Was weißt du über mich?“*, *„Woran erinnerst du dich?“*, *„Wie heißt mein …?“*) + Always-On Core-Grounding (bis zu 3 Kern-Notizen auch ohne exakte Keywords).
+     - Harter Privatsphäre-/Anti-Hijack-Guard (`anti_hijack_blocked=True` → 0 Notizen; strikte Trennung privater Notizen zwischen verschiedenen registrierten Sprechern).
+     - `GUEST_xx`-Bereinigung beim Speichern UND beim Prompt-Formatieren + `delete_matching_articles()` für explizite *„Vergiss, dass …“*-Wünsche.
+  4. **Intelligenteres Fakten-Merging (`identity_resolver.py`):** Bestehende Artikel werden samt Kurz-Zusammenfassung an den Hintergrund-Resolver übergeben, damit neue Details sauber gemerged statt überschrieben oder dupliziert werden; Meta-Rauschen (Sprach-/Tempo-Tests, Rollenspiele) wird explizit ausgeschlossen.
+- **Intelligenz, Live-Uhrzeit & Wikipedia-Fakten (`performance.py`, `live_info.py`, `app.py`):**
+  - Null-Latenz-Ortszeit/Datum-Anker (`Europe/Berlin`) in jedem Turn (`_live_clock_line()`).
+  - Schnelles, gecachtes **Wikipedia-Fakten-Lookup** (`de.wikipedia.org/api/rest_v1/page/summary/...` + OpenSearch-Fallback, 1,5 s Timeout) im Grammar-gesteuerten `LiveInfo`-Router (`"wiki"` neben `news`, `weather`, `time`).
+  - Schärfere Logik-/Denk-Regeln in `PERSONA` + feinjustierte Sampling-Parameter (`temperature=0.52`, `top_p=0.92`, `min_p=0.06`, `max_tokens=650`).
+- **Verifikation:**
+  - **39/39 Unit-Tests** bestanden (`voice_study/test_*.py`).
+  - **Live-5-Turn-End-to-End-Test über `/ws?memory_key=...` (APK-Simulation ohne `tts_speaker`-Event):**
+    - `ready` & `done` lieferten sofort `tts_speaker=chris_sidon_hybrid` (`97,6 ms` First-Frame).
+    - Logik-Rätsel (Schnecke im 10 m Brunnen) korrekt gelöst (**Tag 8**).
+    - Wikipedia-Lookup zu **Ada Lovelace** automatisch mit Quelle ausgelöst und präzise zusammengefasst.
+    - Live-Datum exakt beantwortet (**Mittwoch, 30. Dezember 2026**).
+    - Sitzungsübergreifender Recall in brandneuer WebSocket-Session (*„Hey Robby, was weißt du noch über mich?“*) erinnerte **Lukas, Hamburg, Erdnussallergie und Kater Pixel** vollständig und natürlich; **0 Serverfehler**.
+
+
+---
+
+## 29. Warme, resonante, tiefe Männerstimme im `GENERAL:`-Feld + aggressiveres Schreien & feinere Emotions-Nuancen auf beiden APIs (2026-12-30)
+
+- **Ursachenanalyse (warum Lachen/Freude bisher höher rutschten):**
+  - In `hv18_streaming.py` enthielt `amused` explizit `high buoyant dancing pitch` / `bright smiling high dancing pitch` (und `ecstasy` `bright soaring melody`), wodurch die Grundfrequenz beim Lachen von Christophs Natur-F0 (`112,0 Hz` Median, `p90 127,2 Hz`) auf **`138,0 Hz` (`p90 259,5 Hz`!)** hochschoss.
+- **Kontrollierte Ablation (`ablate_deep_timbre_and_acting.py` + 4-Wege-Schrei-/Wut-Ablation, `deep_timbre_acting_report.json`, `wavs_deep_timbre_acting/`, `chris_sidon_hybrid`, F0 via `librosa.yin` + EARS + WeSpeaker + WER + direkte Hörprüfung via `read_file`):**
+
+| Szene | Baseline (`A`) | Gewinner-Rezept (Live-Default) | Effekt |
+|---|---|---|---|
+| `01_calm_warm` | `F0 114,5 Hz` (`p90 144,1`) · `WSpk 0,761` · `ETb 0,868` · `PQ 7,91` · `Gen 3,93` | **`F0 109,6 Hz` (`p90 124,1`) · `WSpk 0,772` · `ETb 0,894` · `PQ 7,97` · `Gen 4,04`** (`0,0% WER`) | **Deutlicher mess- & hörbarer Effekt:** tiefer, resonanter, näher an Christophs `112 Hz` Natur-Bariton, alle Qualitätswerte besser! |
+| `02_laugh_amused` | `F0 138,0 Hz` (`p90 259,5`!) · `PQ 7,81` | **`F0 102,9 Hz` (`p90 154,0`) · `PQ 7,90`** (`0,0% WER`) | **`−35,1 Hz` Median / `−105,5 Hz` Peak!** Sattes, warmes Brustlachen statt hohem Kichern. |
+| `03_joy_ecstasy` | `F0 135,9 Hz` (`p90 171,3`) · `EId 0,686` · `Gen 4,09` | **`F0 111,0 Hz` (`p90 148,4`) · `EId 0,714` · `Gen 4,16`** | **`−24,9 Hz`**, exakt auf Christophs Natur-Stimmlage. |
+| `04_shout_aggressive` | `RMS −14,6 dB` · `F0 238,8 Hz` · `WSpk 0,528` | **`S2` (`CFG 3,20`, `ref 63`, `Deep, raw, resonant male voice` ohne *„pleasant/warm“*): `RMS −13,9 dB` · `F0 209,8 Hz` · `WSpk 0,567` · `PQ 7,78`** | Lauter, tiefer-brustiger, roher & aggressiver bei höherer Sprecher-Ähnlichkeit (`+0,039 WSpk`). |
+| `angry` (Einzeltest) | `CFG 2,6` | **`S3` (`CFG 3,00`, `ref 100`, purer Wut-Header): `RMS −17,8 dB` · `WSpk 0,637` · `PQ 7,93` · `Gen 3,82` · `0,0% WER`** | Messerscharfe, kraftvolle aggressive Wut ohne Stimmverlust. |
+| `05_nuance_arc` (`teasing` → `contempt` → `awe` → `affection`) | `F0 105,2 Hz` · `0,0% WER` | **`F0 98,3 Hz` · `0,0% WER` · `CFG 2,45` + 19 Nuancen-Profile** | Feine, hörbare Stimmungswechsel mitten im Turn bei samtiger tiefer Resonanz. |
+
+- **Wichtige Erkenntnis aus dem Hörtest:**
+  - *„Pleasant, warm, resonant, naturally deep male voice…“* wirkt bei Alltag, Lachen, Freude und feinen Nuancen fantastisch — darf aber **nicht** vor `shout`/`angry`/`rant`/`whisper`/`crying`/`fear` stehen, weil *„pleasant/warm“* sonst die Aggressivität beim Schreien spürbar dämpft (`RMS −15,8 dB` vs. `−13,9 dB` mit `MALE_ROAR_TIMBRE_GENERAL`).
+  - Eine noch härtere Bariton-Anweisung (`D`: *„baritone … never high-pitched or thin“*) drückte Alltagssprache zu stark nach unten (`101,2 Hz`, `−18,8 dB`, `WSpk 0,739`) — der sanfte warme Resonanz-Anker (`MALE_TIMBRE_GENERAL`) traf genau das Optimum.
+  - Für `laugh` stößt der `uncond`-Contrastive-Branch zusätzlich `high-pitched, squeaky, shrill, thin` ab, sodass Lachen & Freude nicht mehr nach oben kippen.
+- **Geschlechtsbewusster Default auf beiden APIs (`hv18_streaming.py`, `performance.py`, `speech.py`):**
+  - `Voice.gender_for(speaker_id)` übergibt `speaker_gender` an **HV 1.8** (Web + APK Default) und **Large 1.7 / Small RL (`prompts()`)** — männliche Stimmen (`chris_sidon_hybrid`, `thorsten`, `chris`, …) erhalten automatisch den warmen tiefen Resonanz-Anker, weibliche Stimmen (`fairy`, `charming_woman`) bleiben unberührt.
+  - **Live-WebSocket-Verifikation (APK-Default, `39/39` Unit-Tests, `0` Serverfehler):** `CALM` `F0=116,3 Hz` (`97,9 ms`), `LAUGH` **`F0=107,4 Hz` (`p90=159,9 Hz`, `100,5 ms`)**, `SHOUT` `RMS=−15,5 dB` (`101,1 ms`).
+
+
+## 30. Geerdeter, entspannter, tieferer Default ohne „gespielte Freundlichkeit“ + Fix gegen klebriges `[amused]` (2027-01-01)
+
+- **Diagnose der echten Live-Webdemo-Session (`a795abd7` via `/api/diagnostics`):**
+  - Turns 1–4 starteten in `[warm]`, Turn 5 (*„kannst du ein bisschen schneller reden?“*) wechselte auf `[amused] pace=fast`.
+  - Danach blieb `EmotionStateTracker` über **Turns 6–11 dauerhaft in `[amused]` kleben** — selbst dann noch, als der Nutzer in Turn 10/11 explizit um weniger „gespielte Freundlichkeit“ bat!
+  - Da plain `[amused]` (ohne `[laugh]`/`[chuckle]`) bisher `CFG=2,4`, `ref_cap=63` und `DYNAMIC_GENERAL_VARIANTS["amused"]` (*„Genuinely tickled, warm hearty belly-chuckling…“*) aktivierte, wirkte jede normale Antwort überdreht und künstlich gut gelaunt.
+  - Zusätzlich enthielten `MALE_TIMBRE_GENERAL` und die Alltags-Inline-Cues Wörter wie `Pleasant`, `friendly`, `soft smile`, `approachable`, was eine subtile Kundenservice-Anspannung erzeugte.
+
+- **5-Varianten-Kalibrierungs-Ablation (`ablate_grounded_default.py`, `grounded_default_report.json`, `wavs_grounded_default/ALL__V*.wav`, 4 Sätze aus Christophs Session auf `chris_sidon_hybrid`, Natur-F0 `112,0 Hz`):**
+
+| Variante | F0 Med (p90) | CPS | RMS | WSpk | EId | ETb | PQ | Gen | WER | Hörtest-Fazit |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `V0_current` | `108,4 Hz (130,3)` | `12,6` | `−17,5 dB` | `0,702` | `0,805` | `0,847` | `7,84` | `4,34` | `5,2%` | Heller/angespannter auf Begrüßung; Verschlucker bei `04_light_amused` (`WSpk 0,581`, `12% WER`). |
+| `V1_grounded_calm` | `105,3 Hz (124,6)` | `11,5` | `−17,5 dB` | `0,721` | **`0,819`** | **`0,864`** | **`7,85`** | `4,33` | `5,3%` | Sehr sauber und entspannt. |
+| **`V2_slower_deeper_at_ease`** (**Gewinner**) | **`103,8 Hz (121,6)`** | **`11,6`** | `−18,2 dB` | `0,723` | `0,814` | `0,855` | `7,81` | **`4,45`** | `4,3%` | **Höchste Genuineness (`+0,11`), ruhig in sich ruhend, null gespielte Freundlichkeit**, `04_light_amused`: `WSpk 0,581 → 0,738`, `WER 12% → 4%`. |
+| `V3_minimal_deep_unhurried` | `107,1 Hz (134,8)` | `11,4` | `−17,6 dB` | **`0,728`** | `0,816` | `0,846` | `7,82` | `4,42` | `4,2%` | Gut, aber Begrüßung mit `p90=176,2 Hz` Spike. |
+| `V4_anti_fake_contrastive` | `94,5 Hz (112,5)` | `10,5` | `−19,6 dB` | `0,580` | `0,710` | `0,739` | `7,80` | `4,41` | `3,2%` | Verworfen — `<VOICE_REF>` im `uncond`-Branch auf Alltagssprache löscht Sprecheridentität (`WSpk −0,14`). |
+
+- **Wichtige Nachjustierung beim Live-Probehören (`live_verify_3turns.wav` → `live_verify_3turns_v2.wav`):**
+  - Im ersten Live-Durchlauf stapelte sich `slightly slower` gleichzeitig in `MALE_TIMBRE_GENERAL` **und** im Chunk-0-Inline-Cue von `conversational`, wodurch kurze Turns zu langsam/schläfrig (`~8,5 c/s`) wurden.
+  - Durch das Entfernen des doppelten `slightly slower` (nur sanftes `relaxed, unhurried, natural everyday pace` im `GENERAL`-Header und flüssiges `smooth natural cadence, zero tension, zero forced friendliness` in den Inline-Cues) erreichte der zweite Live-Durchlauf den exakten Sweet Spot:
+    - **Turn 1 (`[conversational]`):** `F0 = 98,6 Hz (p90 = 110,7 Hz)`, `RMS = −18,2 dB` — tief, ruhig, völlig unaufgeregt.
+    - **Turn 2 (`[monotone]` auf trockenen Flachwitz):** `F0 = 104,5 Hz`, trocken-souverän statt überdreht.
+    - **Turn 3 (`[conversational]`, 43,9 s mehrsätzige Antwort):** `F0 = 112,6 Hz (p90 = 126,4 Hz)`, `RMS = −17,4 dB` — durchgehend warm, geerdet, flüssig, null gespielte Freundlichkeit, null Schläfrigkeit.
+
+- **Umgesetzte Änderungen (`hv18_streaming.py`, `performance.py`, `emotion_continuity.py`, `voice_study/test_hv18_streaming.py`):**
+  1. **Neuer Default-Timbre-Anker auf beiden APIs (HV 1.8 & Large 1.7 / Small RL):** `Calm, resonant, naturally deep male voice matching the reference speaker, speaking at a relaxed, unhurried, natural everyday pace — completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness.` (geschlechtsbewusst: weibliche Stimmen unverändert).
+  2. **Alltags-Cues (`neutral`, `warm`, `conversational`, `casual`):** `friendly` / `soft smile` / `approachable` entfernt und durch geerdete, spannungsfreie, flüssige Cues ersetzt.
+  3. **Trennung von plain `[amused]` und echtem Lachen:** Plain `[amused]` (ohne `[laugh]`/`[giggle]`/`[chuckle]`) bleibt im `"calm"`-Bucket (`CFG=2,0`, volle Ref, trockenes Schmunzeln statt Kichern); echtes Lachen mit `[laugh]`/`[giggle]`/`[chuckle]` oder `[ecstasy]` behält das tiefe Brustlach-Profil (`"laugh"`, `CFG=2,7`, High-Pitch-Repulsion).
+  4. **Anti-Stickiness im LLM & `EmotionStateTracker`:** Robby startet geerdet in `[neutral]`/`[conversational]`/`[warm]`, verlässt `[amused]`/`[playful]` nach einem Scherz oder auf Wunsch nach ruhigerem Ton sofort wieder, und verzichtet auf aufgesetzte Kundenservice-Freundlichkeit.
+  5. **Verifikation:** `39/39` Unit-Tests bestanden (`test_hv18_streaming.py` erweitert), `robby-web` live neugestartet (`ready: true`), 3-Turn-WebSocket-Check direkt probegehört (`live_verify_3turns_v2.wav`).

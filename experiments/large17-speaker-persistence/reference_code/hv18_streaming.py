@@ -78,11 +78,11 @@ COMPACT_GENERAL_HEADERS = {
 # Ablations (Phase 3B) proved omitting clinical narrator headers ("clear articulation, steady volume")
 # and applying vivid human cues per chunk lifts AudioBox PQ to 7.80-7.90, Genuineness +0.4, Blend +1.2.
 INLINE_STYLE_CUES = {
-    "neutral": "genuine, relaxed everyday conversational tone, natural breath, unhurried human rhythm",
-    "warm": "genuinely warm, friendly, relaxed everyday conversation, soft smile in the voice, natural human phrasing",
-    "conversational": "spontaneous, relaxed, genuine everyday conversation, lively natural inflection, soft human breaths",
-    "casual": "easygoing, genuine, relaxed casual everyday speech, smooth natural conversational flow",
-    "amused": "genuinely amused, bright smile in the voice, light playful chuckle undertone, spontaneous lively inflection",
+    "neutral": "calm, completely at ease, grounded natural everyday speech, smooth fluent flow, zero tension",
+    "warm": "calm, grounded, quietly warm everyday speech, effortless natural flow, zero forced cheerfulness",
+    "conversational": "relaxed, self-assured everyday conversation, smooth natural cadence, grounded and completely unforced",
+    "casual": "easygoing, grounded casual everyday speech, smooth relaxed flow, zero stiffness or forced energy",
+    "amused": "lightly amused, relaxed grounded grin in the voice, calm low-key dry humor, effortless warmth",
     "angry": "genuinely frustrated, firm, intense angry delivery, sharp emphatic stress",
     "shout": "urgent, loud projected shouting, raw emphatic energy, crisp words",
     "rant": "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
@@ -111,14 +111,19 @@ INLINE_STYLE_CUES = {
 # escalating intensity through Sentence 10, Gen 4.07 -> 4.22, WER 0.0%).
 INLINE_STYLE_VARIANTS = {
     "neutral": (
-        "genuine, relaxed everyday conversational tone, natural breath, unhurried human rhythm",
-        "natural, grounded everyday human speech, easy conversational flow, relaxed phrasing",
-        "authentic, comfortable conversational voice, smooth natural cadence, soft breaths",
+        "calm, completely at ease, grounded natural everyday speech, smooth fluent flow, zero tension",
+        "relaxed, grounded everyday voice, effortless natural cadence, quiet self-assurance",
+        "deeply natural everyday human voice, zero performative energy, smooth comfortable phrasing",
     ),
     "warm": (
-        "genuinely warm, friendly, relaxed everyday conversation, soft smile in the voice, natural human phrasing",
-        "warm, heartfelt, genuinely approachable conversational tone, natural expressive inflection",
-        "friendly, relaxed warm human voice, gentle natural melody, easy unhurried rhythm",
+        "calm, grounded, quietly warm everyday speech, effortless natural flow, zero forced cheerfulness",
+        "genuinely at ease, warm low-key everyday conversation, naturally kind without trying hard, smooth cadence",
+        "relaxed, grounded warm human voice, calm chest resonance, natural fluent ease",
+    ),
+    "conversational": (
+        "relaxed, self-assured everyday conversation, smooth natural cadence, grounded and completely unforced",
+        "calm, genuine everyday talk, effortless natural rhythm, quiet warmth and fluent flow",
+        "grounded, comfortable one-on-one conversation, smooth natural flow, completely at ease",
     ),
     "storytelling": (
         "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
@@ -126,26 +131,26 @@ INLINE_STYLE_VARIANTS = {
         "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
     ),
     "amused": (
-        "bubbling genuine giggle breaking into laughter, bright smiling high dancing pitch, eager breathless laughing puffs",
-        "laughing right through the words, breathless delighted giggling, sparkling playful amusement",
-        "warm helpless laughter tapering into a beaming grin, joyous breathless chuckle undertone",
+        "lightly amused, relaxed grounded grin in the voice, calm low-key dry humor, unhurried effortless warmth",
+        "quietly tickled, warm understated amusement, relaxed chest resonance, natural unforced ease",
+        "easygoing, subtly amused tone, calm low-pitched warmth and natural dry smile",
     ),
     "angry": (
-        "tight pressurized vocal cords, clipped aggressive articulation, sharp furious angry bursts, boiling rage",
-        "escalating intense anger, elevated strained shouting edge, furious emphatic punch on every phrase",
-        "seething fed-up rage, forceful pressurized throat, sharp cutting tone, zero restraint",
-        "explosive frustrated outburst, harsh biting consonants, boiling impatience and raw fury",
+        "fierce tight pressurized vocal cords, harsh aggressive clipped articulation, loud sharp furious angry bursts, boiling rage",
+        "escalating intense aggressive anger, loud strained shouting edge, furious harsh emphatic punch on every phrase",
+        "seething unfiltered rage, forceful strained throat, sharp cutting aggressive tone, zero politeness or restraint",
+        "explosive frustrated aggressive outburst, harsh biting consonants, boiling impatience and raw fury",
     ),
     "shout": (
-        "screaming at the top of his lungs, hoarse roaring furious shouting, maximum vocal volume and force",
-        "furious loud yelling across a room, strained cracking vocal cords roaring with incandescent rage",
-        "hoarse full-volume screaming rage, loud explosive shouting command, maximum vocal force",
-        "blazing loud screaming at full volume, fierce strained yelling, raw explosive fury",
+        "screaming furiously at the absolute top of his lungs, hoarse roaring raw aggressive shouting, harsh explosive maximum vocal volume and force",
+        "blistering furious loud yelling across a room, strained raspy cracking vocal cords roaring with raw incandescent rage",
+        "hoarse full-volume aggressive screaming rage, explosive shouting command, maximum vocal loudness and fierce harsh consonants",
+        "unleashed blistering loud screaming at full volume, fierce strained yelling, raw explosive fury with zero restraint",
     ),
     "rant": (
-        "heavily pressurized vocalization erupting into a loud furious rant, sharp biting stress, rising frantic heat",
-        "boiling exasperated tirade, loud raised voice cracking with outrage, relentless furious momentum",
-        "fed-up loud complaining outburst, strained forceful projection, sharp sarcastic bite and rising rage",
+        "blistering loud furious tirade, harsh aggressive raised shouting voice, strained vocal cords boiling over with raw outrage",
+        "explosive fed-up aggressive yelling rant, loud strained barking punch on every phrase, seething unfiltered fury",
+        "relentless loud heated shouting outburst, raspy strained indignation, sharp cutting angry bite with zero restraint",
     ),
     "surprised": (
         "sudden genuine jolt of surprise, startled breathy onset, widened lifted pitch, raw disbelief",
@@ -193,9 +198,56 @@ INLINE_STYLE_VARIANTS = {
         "tight, pained grimacing tone, laboured breathy words, raw vulnerable physical agony",
     ),
     "teasing": (
-        "cheeky, playful, lightly teasing smile in the voice, lively mischievous inflection",
-        "mischievous, grinning playful banter, bright teasing smirk in the voice",
-        "witty, playfully poking fun, buoyant cheeky smile, lively teasing cadence",
+        "cheeky, warm, slyly teasing grin in the voice, playful knowing smirk, resonant relaxed banter",
+        "mischievous dry-humored teasing, warm low-voiced wink and playful ironic lilt",
+        "witty, warmly poking fun, sly amused undertone, easy charming tease",
+    ),
+    "contempt": (
+        "dry, biting, unimpressed contempt, sharp skeptical sneer in the voice, clipped dismissive weight",
+        "cutting, coolly disdainful sarcasm, lowered disapproving tone, flat skeptical disgust",
+        "scornful, unamused dismissive delivery, sharp dry edge and heavy skeptical pause",
+    ),
+    "awe": (
+        "hushed, breathy genuine awe and reverent wonder, slow resonant open-throated amazement",
+        "deeply moved, breathless quiet wonder, warm resonant voice lingering in genuine astonishment",
+        "awed, softly marveling tone, slow appreciative cadence filled with deep quiet amazement",
+    ),
+    "affection": (
+        "deeply tender, warm heartfelt affection, soft resonant low chest warmth, genuine loving sincerity",
+        "intimate, gentle, warmly caring voice, soft smiling tenderness and rich grounded sincerity",
+        "heartfelt, warm affectionate closeness, smooth resonant kindness and genuine human care",
+    ),
+    "longing": (
+        "wistful, aching warm longing, soft resonant sighing cadence, deep nostalgic tenderness",
+        "quietly yearning, deeply sentimental warm voice lingering gently on heartfelt memories",
+    ),
+    "pride": (
+        "warm, confident, chest-resonant genuine pride, steady grounded satisfaction and quiet dignity",
+        "deeply proud, beaming warm resonance, strong assured approving cadence",
+    ),
+    "triumph": (
+        "bold, victorious, full-chested resonant triumph, energized commanding pride and hearty exultation",
+        "rousing triumphant warmth, booming assured joy and victorious punch",
+    ),
+    "disgust": (
+        "visceral, repulsed genuine disgust, tight recoiling throat, grimacing incredulous revulsion",
+        "sharp disgusted recoil, dry appalled disbelief and curled-lip distaste",
+    ),
+    "bitterness": (
+        "low, hardened, quietly simmering bitterness, clipped dry edge and heavy disillusioned tone",
+        "world-weary, resentful bitter cadence, tight restrained cynicism",
+    ),
+    "doubt": (
+        "hesitant, quizzical, genuinely skeptical doubt, cautious rising questioning inflection",
+        "unconvinced, wryly doubtful tone, measured skeptical pacing",
+    ),
+    "embarrassment": (
+        "flustered, sheepish, awkwardly chuckling embarrassment, hesitant soft self-conscious phrasing",
+        "bashful, caught-off-guard warm awkwardness, quick shy half-laughing stumble",
+    ),
+    "impatient": (
+        "brisk, clipped, visibly impatient edge, tapping-foot urgency and exasperated crispness",
+        "short-fused hurried impatience, sharp pressed cadence urging things along",
     ),
     "exhausted": (
         "weary, genuinely tired, low-energy heavy sighing voice",
@@ -203,9 +255,9 @@ INLINE_STYLE_VARIANTS = {
         "bone-tired, sluggish sighing voice, heavy exhausted drooping intonation",
     ),
     "playful": (
-        "bright, bouncy, genuinely playful upbeat energy, smiling lively rhythm",
-        "spirited, cheerful, lively playful sparkle, buoyant animated inflection",
-        "fun-loving, smiling energetic voice, light bouncy playful delivery",
+        "warm, spirited, genuinely playful upbeat energy, smiling resonant lively rhythm",
+        "fun-loving, smiling warm energetic voice, buoyant relaxed playful delivery",
+        "cheerful, lively playful sparkle, grounded warm mischievous cadence",
     ),
     "dramatic": (
         "vivid, theatrical, deeply emotionally charged expressive delivery",
@@ -218,9 +270,9 @@ INLINE_STYLE_VARIANTS = {
         "colorful, spirited animated character voice, vivid playful energy",
     ),
     "ecstasy": (
-        "euphoric, sparkling overjoyed excitement, bright beaming laugh-edged energy",
-        "radiant, thrilled ecstatic joy, soaring exuberant melody, breathless delight",
-        "bursting with pure delighted euphoria, bright smiling ecstatic enthusiasm",
+        "genuinely thrilled, warm resonant booming delight, rich full-chested joyful enthusiasm, beaming hearty smile",
+        "deeply delighted, radiant warm joyful energy, grounded resonant male excitement with a warm chuckle edge",
+        "bursting with rich, warm, hearty authentic joy and full-chested enthusiasm",
     ),
     "formal": (
         "refined, impeccably polite, dignified formal aristocratic speech, crisp stately diction",
@@ -239,23 +291,39 @@ INLINE_STYLE_VARIANTS = {
     ),
 }
 
+# Gender-aware male timbre anchors for `GENERAL:` (validated via controlled F0 + EARS + listening ablations):
+# - Everyday & joyful speech: grounded, calm, slightly slower & deeper (~103.8 Hz med, 11.6 c/s, Gen 4.45 #1,
+#   WSpk 0.723, zero forced/put-on friendliness); eliminates high-pitched laugh spikes (138 -> 103 Hz)!
+# - Roaring/shouting: omits "calm/warm" so shouting stays raw, loud (-13.9 dB), and maximally aggressive!
+MALE_TIMBRE_GENERAL = (
+    "Calm, resonant, naturally deep male voice matching the reference speaker, "
+    "speaking at a relaxed, unhurried, natural everyday pace — "
+    "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
+)
+MALE_ROAR_TIMBRE_GENERAL = (
+    "Deep, raw, resonant male voice matching the reference speaker."
+)
+_NO_MALE_TIMBRE_PREFIX_STYLES = frozenset({
+    "angry", "whisper", "asmr", "crying", "distress", "fear", "pain", "helplessness",
+})
+
 # Dynamic GENERAL: headers refreshed on every Sliding Window rebuild (every W chunks) and on style switches
-# for expressive emotions & explicit pace modes. Calm everyday styles keep GENERAL="" (Mode 4, PQ=7.85+).
+# for expressive emotions & explicit pace modes.
 DYNAMIC_GENERAL_VARIANTS = {
     "angry": (
-        "Personal, absolute fury — heavily pressurized tight vocal cords on the verge of explosion, short sharp punctuated breaths, aggressive clipped articulation and elevated strained anger throughout.",
-        "Intense, escalating exasperated rage and forceful raised voice — raw, fierce, tight throat with punchy aggressive emphasis on every single sentence.",
-        "Boiling, incandescent anger with loud forceful projection, sharp cutting consonants, and sustained unrestrained fury.",
+        "Unfiltered aggressive fury — heavily pressurized tight vocal cords erupting with sharp loud aggressive articulation, harsh biting consonants, and intense strained rage throughout.",
+        "Escalating fierce aggressive anger and forceful loud raised voice — raw, harsh, tight throat with punchy furious emphasis on every single sentence.",
+        "Boiling, incandescent aggressive anger with loud forceful projection, sharp cutting consonants, and sustained unrestrained fury.",
     ),
     "shout": (
-        "Screaming furiously at the absolute top of the lungs across a loud room — hoarse, strained, cracking vocal cords roaring at maximum volume, desperate explosive yelling and furious shouting.",
-        "Sustained full-throated roaring shouted outburst at maximum vocal loudness — strained hoarse yelling, blazing urgent force, zero restraint.",
-        "Fierce high-volume screaming rage with strained cracking vocal cords, forceful projection, and relentless loud intensity.",
+        "Screaming furiously and aggressively at the absolute top of the lungs — harsh hoarse cracking vocal cords roaring at maximum vocal loudness, explosive raw rage, fierce furious yelling with zero restraint.",
+        "Unleashed full-throated aggressive roaring outburst at maximum vocal volume — strained hoarse screaming, blistering furious anger, fierce intense yelling across a room.",
+        "Fierce maximum-volume aggressive screaming rage with strained raspy vocal cords, explosive loud projection, and relentless fury.",
     ),
     "rant": (
-        "Heavily pressurized simmering anger erupting into a loud furious rant — forceful breath intakes, strained loud projection, sharp biting emphasis and zero calm.",
-        "Escalating fed-up furious tirade with loud raised voice, rising outrage, and relentless heated momentum.",
-        "Boiling frustrated outburst and loud exasperated rant with forceful raised voice throughout.",
+        "Unrestrained blistering loud furious rant — harsh aggressive raised shouting voice, strained vocal cords boiling over with outrage, sharp cutting punch on every phrase and zero calm.",
+        "Explosive fed-up aggressive tirade yelled with raw fierce force, rising furious heat, and harsh biting emphasis throughout.",
+        "Boiling frustrated outburst and loud exasperated aggressive rant with forceful raised voice throughout.",
     ),
     "sad": (
         "Deep pervasive melancholy with fragile trembling breath control, low subdued heavy voice perpetual on the verge of breaking down into tears.",
@@ -293,16 +361,40 @@ DYNAMIC_GENERAL_VARIANTS = {
         "Floaty, blissful, cheerfully giggly tone — loose, silly, warm, and delightfully rambling throughout.",
     ),
     "amused": (
-        "Genuinely tickled, uncontrollable bubbling giggling and warm spontaneous laughter breaking right through the speech — high buoyant dancing pitch, eager breathless laughing puffs, smiling sparkling joy.",
-        "Buoyant, mischievous amusement constantly on the verge of erupting into full genuine laughter, bright playful dancing intonation throughout.",
+        "Lightly amused, relaxed dry-humored warmth — calm, understated, grounded chest resonance, natural unforced ease without forced chuckling.",
+        "Quietly amused, easygoing smiling tone — relaxed lower male warmth, unhurried conversational flow, genuinely at ease.",
     ),
     "surprised": (
-        "Sudden genuine startled surprise — sharp audible onset, widened lifted pitch, beat of raw disbelief and bright spontaneous astonishment.",
-        "Startled, incredulous genuine amazement with lively raised pitch and impulsive breathless reaction.",
+        "Sudden genuine startled surprise — sharp audible onset, spontaneous disbelief and lively authentic astonishment.",
+        "Startled, incredulous genuine amazement with brisk expressive reaction and authentic surprise.",
     ),
     "ecstasy": (
-        "Overwhelming euphoric sparkling joy and breathless delight — radiant bright soaring melody, bubbling spontaneous laughter, exuberant unconstrained energy.",
-        "Bursting with pure ecstatic joy — beaming, thrilled, laughing-edged animated enthusiasm throughout.",
+        "Overflowing with genuine, warm, full-chested resonant joy and thrilled enthusiasm — rich grounded baritone warmth, beaming hearty delight, staying resonant and deep rather than shrill.",
+        "Deeply thrilled, radiant warm authentic excitement with rich resonant male energy and a joyful smile throughout.",
+    ),
+    "teasing": (
+        "Sly, cheeky, warmly playful teasing banter — knowing grin in the voice, relaxed dry humor and mischievous charm.",
+    ),
+    "contempt": (
+        "Dry, biting, coolly dismissive contempt — unimpressed skeptical edge, clipped sardonic articulation, and unmistakable disdain.",
+    ),
+    "awe": (
+        "Deep, reverent, breathless awe and quiet amazement — open resonant warmth, unhurried wonder, genuinely moved by beauty.",
+    ),
+    "affection": (
+        "Tender, heartfelt, deeply warm genuine affection — soft resonant closeness, gentle caring sincerity, and warm chest timbre.",
+    ),
+    "longing": (
+        "Wistful, aching nostalgic longing — tender resonant warmth, unhurried reflective cadence, and quiet emotional depth.",
+    ),
+    "triumph": (
+        "Bold, victorious, full-chested resonant triumph — commanding proud energy, hearty exultation, and unmistakable victory.",
+    ),
+    "disgust": (
+        "Visceral, recoiling genuine disgust — tight appalled throat, sharp incredulous revulsion, and unmistakable distaste.",
+    ),
+    "bitterness": (
+        "Low, hardened, simmering bitterness — clipped dry cynicism and heavy disillusioned weight throughout.",
     ),
     "dramatic": (
         "Vivid, deeply emotionally charged dramatic performance with commanding theatrical weight and resonant expressive swells.",
@@ -403,18 +495,27 @@ def general_header_for(style: str, pace: str = "normal") -> str:
     return base
 
 
-def dynamic_general_for(style: str, pace: str = "normal", *, refresh_index: int = 0) -> str:
+def dynamic_general_for(
+    style: str,
+    pace: str = "normal",
+    *,
+    refresh_index: int = 0,
+    speaker_gender: str = "male",
+) -> str:
     """Return the active HV 1.8 `GENERAL:` header for dynamic per-window refresh.
 
-    - Calm everyday styles (`CALM_STYLES`) at normal pace return `""` (Mode 4 empty `GENERAL:`),
-      preserving maximum warmth, genuineness, and AudioBox PQ (7.80-7.90) without narrator stiffness.
-    - Expressive / high-arousal emotions & character styles return a vivid, non-clinical emotional
-      `GENERAL:` header rotated across `refresh_index` every Sliding Window rebuild (`W` chunks)
-      so 10+ consecutive angry/sad/fearful/whispered sentences never decay back to neutral.
+    - For male speakers (`speaker_gender == "male"`), grounds everyday, warm, nuanced, and
+      joyful/laughing styles with `MALE_TIMBRE_GENERAL` (keeps Christoph right at his natural
+      ~110 Hz warm chest resonance and prevents pitch-up during laughter/joy while lifting PQ & ETb).
+    - For `shout` / `rant` on male speakers, uses `MALE_ROAR_TIMBRE_GENERAL` (omitting "pleasant/warm"
+      so shouting stays maximally raw, loud, and aggressive).
+    - For `angry` / `whisper` / `crying` / `fear` / `pain` and non-male speakers, keeps pure
+      unfiltered emotional headers (and `""` for non-male calm speech).
     """
     st = (style or "neutral").strip().lower()
+    is_male = (speaker_gender or "").strip().lower() == "male"
     if pace == "normal" and st in CALM_STYLES:
-        return ""
+        return MALE_TIMBRE_GENERAL if is_male else ""
     variants = DYNAMIC_GENERAL_VARIANTS.get(st)
     if variants:
         base = variants[int(refresh_index) % len(variants)]
@@ -425,6 +526,12 @@ def dynamic_general_for(style: str, pace: str = "normal", *, refresh_index: int 
         base = f"{prefix}{raw_gen}".strip()
     else:
         base = ""
+
+    if is_male:
+        if st in {"shout", "rant"}:
+            base = f"{MALE_ROAR_TIMBRE_GENERAL} {base}".strip()
+        elif st not in _NO_MALE_TIMBRE_PREFIX_STYLES:
+            base = f"{MALE_TIMBRE_GENERAL} {base}".strip()
 
     if pace == "very_fast":
         pace_hdr = "Speaking extremely fast at blazing rapid-fire breathless speed, racing briskly through every single phrase with crisp fluent diction."
@@ -486,7 +593,7 @@ def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk
 HV18_BURST_LABELS = {
     "sob": "choked wet trembling sob, 0.70 seconds",
     "sniffle": "wet shaky tearful sniffle",
-    "scream": "loud intense scream, 0.65 seconds",
+    "scream": "loud raw furious aggressive scream, 0.70 seconds",
     "shriek": "loud abrupt terrified shriek, 0.75 seconds",
     "giggle": "bubbling light breathy giggle",
     "laugh": "genuine bubbling voiced laugh",
@@ -519,12 +626,12 @@ HV18_BURST_LABELS = {
 # Meanwhile Tier 0 everyday calm styles stay 100% untouched (empty uncond, Mode 4 GENERAL="", CFG=2.0, PQ 7.85+).
 CONTRASTIVE_NEG_PROFILES = {
     "scream": (
-        "calm, quiet, soft, whispered, gentle, polite, flat, steady, unemotional monotone studio reading voice",
-        "calm, quiet, soft, polite flat monotone reading",
+        "calm, quiet, soft, whispered, gentle, polite, mild, smiling, relaxed, moderate, flat unemotional monotone studio reading voice",
+        "calm, quiet, soft, polite, mild, relaxed flat monotone reading",
     ),
     "anger": (
-        "calm, quiet, soft, whispered, gentle, polite, flat, steady, unemotional monotone studio reading voice",
-        "calm, quiet, soft, polite flat monotone reading",
+        "calm, quiet, soft, whispered, gentle, polite, mild, smiling, relaxed, flat unemotional monotone studio reading voice",
+        "calm, quiet, soft, polite, mild flat monotone reading",
     ),
     "cry": (
         "calm, cheerful, composed, steady, dry, confident, flat unemotional studio news reading voice",
@@ -539,8 +646,8 @@ CONTRASTIVE_NEG_PROFILES = {
         "calm, relaxed, flat monotone reading",
     ),
     "laugh": (
-        "serious, stern, flat, deadpan, solemn, sad, monotone unamused studio reading voice",
-        "serious, deadpan, flat monotone reading",
+        "serious, stern, flat, deadpan, solemn, sad, high-pitched, squeaky, shrill, thin monotone studio reading voice",
+        "serious, deadpan, high-pitched, squeaky, shrill flat monotone reading",
     ),
     "relief": (
         "loud, shouting, angry, rushed, stiff, robotic, breathless panicked screaming",
@@ -560,10 +667,15 @@ PEAK_EXPRESSIVE_STYLES = (
     | WHISPER_CONTRAST_STYLES
     | FEAR_CONTRAST_STYLES
     | LAUGH_CONTRAST_STYLES
-    | frozenset({"disgust", "cartoon", "amused", "sad"})
+    | frozenset({"disgust", "cartoon", "sad"})
 )
 PEAK_BURSTS = frozenset({"sob", "sniffle", "giggle", "laugh", "gasp", "shriek"})
 RELIEF_BREATH_BURSTS = frozenset({"deep_breath", "relief_sigh", "sigh", "panting", "heavy_breathing"})
+NUANCED_EXPRESSIVE_STYLES = frozenset({
+    "contempt", "awe", "affection", "teasing", "pride", "triumph", "disgust",
+    "longing", "bitterness", "jealousy", "shame", "embarrassment", "doubt",
+    "confusion", "impatient", "gratitude", "hope", "contemplation", "dramatic",
+})
 
 # Regime groups for abrupt emotional pivot detection (triggers KV-history flush so prior calm/roar audio
 # never drags down a sudden jump-scare shriek, whisper, or organic breathing recovery!)
@@ -578,6 +690,9 @@ _REGIME_GROUP = {
     "laugh": "laugh",
     "relief": "relief",
 }
+
+
+_EXTREME_NO_CARRY_BUCKETS = frozenset({"scream", "whisper", "fear", "anger"})
 
 
 def is_abrupt_emotional_pivot(prev_bucket: str, new_bucket: str) -> bool:
@@ -610,7 +725,7 @@ def contrastive_profile_for(
 
     if st in ROAR_STYLES or ef in {"scream", "shriek"}:
         ng, ni = CONTRASTIVE_NEG_PROFILES["scream"]
-        return "scream", ng, ni, max(base_cfg, 2.9), max(base_temp, 0.78), 100
+        return "scream", ng, ni, max(base_cfg, 3.2), max(base_temp, 0.79), 63
     if st in WHISPER_CONTRAST_STYLES:
         ng, ni = CONTRASTIVE_NEG_PROFILES["whisper"]
         return "whisper", ng, ni, max(base_cfg, 2.5), max(base_temp, 0.78), 100
@@ -622,13 +737,19 @@ def contrastive_profile_for(
         return "fear", ng, ni, max(base_cfg, 2.6), max(base_temp, 0.78), 100
     if st in ANGER_CONTRAST_STYLES:
         ng, ni = CONTRASTIVE_NEG_PROFILES["anger"]
-        return "anger", ng, ni, max(base_cfg, 2.6), max(base_temp, 0.78), 100
+        ref_cap = 63 if st == "rant" else 100
+        return "anger", ng, ni, max(base_cfg, 3.0), max(base_temp, 0.79), ref_cap
     if st in LAUGH_CONTRAST_STYLES or ef in {"giggle", "laugh"} or (st == "amused" and ef == "chuckle"):
         ng, ni = CONTRASTIVE_NEG_PROFILES["laugh"]
         return "laugh", ng, ni, max(base_cfg, 2.7), max(base_temp, 0.78), 100
+    if st == "amused" and not ef and pace == "normal":
+        # Plain [amused] without an explicit laugh burst stays grounded & unforced (no CFG=2.4 over-acting!)
+        return "calm", "", "", base_cfg, base_temp, None
     if st == "relieved" and ef in RELIEF_BREATH_BURSTS:
         ng, ni = CONTRASTIVE_NEG_PROFILES["relief"]
         return "relief", ng, ni, max(base_cfg, 2.5), max(base_temp, 0.78), 100
+    if st in NUANCED_EXPRESSIVE_STYLES:
+        return "mod", "", "", max(base_cfg, 2.45), max(base_temp, 0.78), 63
     if st in PEAK_EXPRESSIVE_STYLES:
         return "mod", "", "", max(base_cfg, 2.4), max(base_temp, 0.78), 63
     if st not in CALM_STYLES or pace != "normal":
@@ -1042,11 +1163,24 @@ class HV18StreamSession:
         initial_pace: str = "normal",
         decode_first_frames: int = 3,
         decode_stride_frames: int = 6,
+        prev_tail_codes: Optional[np.ndarray] = None,
+        prev_chunk_history: Optional[Tuple[torch.Tensor, Optional[torch.Tensor]]] = None,
+        smooth_transitions: bool = False,
+        prev_turn_style: Optional[str] = None,
+        speaker_gender: str = "male",
     ):
         self.engine = engine
         self.language = language
         self.general_text = general_text
+        self.speaker_gender = (speaker_gender or "male").strip().lower()
         self.ref_codes = ref_codes_t12
+        self.cross_turn_tail_codes = (
+            np.asarray(prev_tail_codes, dtype=np.uint16)
+            if (prev_tail_codes is not None and len(prev_tail_codes) > 0)
+            else None
+        )
+        self.smooth_transitions = bool(smooth_transitions)
+        self._prev_turn_style = (prev_turn_style or "").strip().lower() or None
         self.window_w = max(1, int(window_w))
         self.base_cfg_scale = float(cfg_scale)
         self.cfg_scale = float(cfg_scale)
@@ -1095,19 +1229,27 @@ class HV18StreamSession:
         self.aend = int(self.model.config.audio_end_token_id)
 
         # Pinned Header-Only <VOICE_REF> prefix (never evicted by SlidingWindow!)
-        init_ref = self._sliced_ref(self._active_ref_cap)
+        init_ref = self._sliced_ref(self._active_ref_cap, include_tail=True)
+        init_uncond_ref = self._sliced_ref(self._active_ref_cap, include_tail=False)
         self.cond_header = build_streaming_prefix_13(
             self.tok, self.model.config,
             language=language, general_text=general_text, ref_codes_t12=init_ref,
         ).to(self.dev)
-        self.uncond_header = self._build_uncond_header(init_ref) if self.use_cfg else None
+        self.uncond_header = self._build_uncond_header(init_uncond_ref) if self.use_cfg else None
 
         # SlidingWindow W=2 history of completed chunks: (cond_block_13, uncond_block_13)
         self.history: Deque[Tuple[torch.Tensor, Optional[torch.Tensor]]] = deque(maxlen=self.window_w)
+        if prev_chunk_history is not None and self._active_bucket not in _EXTREME_NO_CARRY_BUCKETS:
+            c_blk, u_blk = prev_chunk_history
+            c_dev = c_blk.to(self.dev)
+            u_dev = u_blk.to(self.dev) if (u_blk is not None and self.use_cfg) else None
+            if (not self.use_cfg) or (u_dev is not None):
+                self.history.append((c_dev, u_dev))
         self.chunks_completed = 0
         self.total_frames = 0
         self.sw_rebuilds = 0
         self.first_frame_ms: Optional[float] = None
+        self._turn_frames: List[np.ndarray] = []
 
         # Live KV cache state (batched B=2 when use_cfg else B=1)
         self.past_kv = None
@@ -1130,12 +1272,49 @@ class HV18StreamSession:
 
         self._prefill_from_header_and_history()
 
-    def _sliced_ref(self, ref_cap: Optional[int]) -> Optional[np.ndarray]:
+    def _sliced_ref(self, ref_cap: Optional[int], *, include_tail: bool = True) -> Optional[np.ndarray]:
         if self.ref_codes is None or len(self.ref_codes) == 0:
             return self.ref_codes
-        if ref_cap is not None and len(self.ref_codes) > ref_cap:
-            return self.ref_codes[:ref_cap]
-        return self.ref_codes
+        base = self.ref_codes[:ref_cap] if (ref_cap is not None and len(self.ref_codes) > ref_cap) else self.ref_codes
+        if (
+            include_tail
+            and self.cross_turn_tail_codes is not None
+            and len(self.cross_turn_tail_codes) > 0
+            and self._active_bucket not in _EXTREME_NO_CARRY_BUCKETS
+        ):
+            bridge = self.engine.silence_bridge_codes(3)
+            parts = [base]
+            if bridge is not None and len(bridge) > 0:
+                parts.append(bridge)
+            parts.append(self.cross_turn_tail_codes)
+            return np.concatenate(parts, axis=0)
+        return base
+
+    def extract_tail_codes(self, max_frames: int = 32, min_frames: int = 8) -> Optional[np.ndarray]:
+        """Return the last `<= max_frames` (~2.56s) generated RVQ frames of this turn for cross-turn continuity."""
+        if not self._turn_frames:
+            return None
+        all_f = np.concatenate(self._turn_frames, axis=0)
+        if len(all_f) < min_frames:
+            return None
+        # Trim 1 trailing silence/pad frame when plenty of audio exists
+        if len(all_f) > min_frames + 2:
+            all_f = all_f[:-1]
+        return all_f[-max_frames:].astype(np.uint16).copy()
+
+    def last_history_entry(self) -> Optional[Tuple[torch.Tensor, Optional[torch.Tensor]]]:
+        """Return the last completed `(cond_block_13, uncond_block_13)` on CPU for optional SlidingWindow seeding.
+
+        Strips `TEXT_FINAL` from the carried-over block so the next turn starts seamlessly instead of
+        seeing an end-of-utterance marker in its prefix history.
+        """
+        if not self.history:
+            return None
+        c_blk, u_blk = self.history[-1]
+        tf = STREAM_EVENT_TOKENS["TEXT_FINAL"]
+        c_clean = c_blk[c_blk[:, 0] != tf].detach().cpu().clone()
+        u_clean = u_blk[u_blk[:, 0] != tf].detach().cpu().clone() if u_blk is not None else None
+        return (c_clean, u_clean)
 
     def _build_uncond_header(self, ref_slice: Optional[np.ndarray]) -> torch.Tensor:
         """Build standard empty uncond header (calm/mod) OR style-specific contrastive negative header (extreme acting)."""
@@ -1282,17 +1461,20 @@ class HV18StreamSession:
                     self._general_refresh_count += 1
                 self._active_ref_cap = new_ref_cap
                 self._active_neg_general = new_neg_gen
-                new_gen = dynamic_general_for(st, pc, refresh_index=self._general_refresh_count)
+                new_gen = dynamic_general_for(
+                    st, pc, refresh_index=self._general_refresh_count, speaker_gender=self.speaker_gender,
+                )
                 if new_gen != self.general_text or ref_changed or neg_changed:
                     self.general_text = new_gen
-                    ref_slice = self._sliced_ref(self._active_ref_cap)
+                    ref_slice = self._sliced_ref(self._active_ref_cap, include_tail=True)
+                    uncond_ref_slice = self._sliced_ref(self._active_ref_cap, include_tail=False)
                     self.cond_header = build_streaming_prefix_13(
                         self.tok, self.model.config,
                         language=self.language, general_text=self.general_text,
                         ref_codes_t12=ref_slice,
                     ).to(self.dev)
                     if self.use_cfg:
-                        self.uncond_header = self._build_uncond_header(ref_slice)
+                        self.uncond_header = self._build_uncond_header(uncond_ref_slice)
                     self.general_updates += 1
                     need_prefill = True
 
@@ -1302,9 +1484,20 @@ class HV18StreamSession:
             rebuilt_sw = True
 
         t0 = time.monotonic()
+        rendered_text = chunk.rendered_text
+        if self.smooth_transitions and self._active_bucket not in _EXTREME_NO_CARRY_BUCKETS:
+            # Softly blend everyday emotional transitions inside/across turns so prosody never snaps abruptly
+            prev_st = self._prev_turn_style if self.chunks_completed == 0 else getattr(self, "_last_chunk_style", None)
+            cur_st = (chunk.style or "neutral").strip().lower()
+            if prev_st and cur_st and prev_st != cur_st and rendered_text.startswith("("):
+                end_paren = rendered_text.find(")")
+                if end_paren > 1:
+                    inner = rendered_text[1:end_paren]
+                    rest = rendered_text[end_paren + 1:]
+                    rendered_text = f"(shifting smoothly from {prev_st} to {cur_st}, {inner}){rest}"
         t_ids = (
             [STREAM_EVENT_TOKENS["TEXT_START"]]
-            + self.tok.encode(chunk.rendered_text, add_special_tokens=False)
+            + self.tok.encode(rendered_text, add_special_tokens=False)
             + [STREAM_EVENT_TOKENS["TEXT_END_TAG"]]
         )
         if chunk.is_final:
@@ -1513,6 +1706,9 @@ class HV18StreamSession:
 
             # Store completed chunk for SlidingWindow W=2 history rebuilds
             frames_np = np.asarray(frames, dtype=np.uint16) if frames else np.zeros((0, MOSS_N_VQ), dtype=np.uint16)
+            if len(frames_np) > 0:
+                self._turn_frames.append(frames_np)
+            self._last_chunk_style = (chunk.style or "neutral").strip().lower()
             audio_13 = audio_block_13(frames_np, self.assist_slot).to(self.dev) if len(frames_np) else torch.empty((0, MOSS_N_VQ + 1), dtype=torch.long, device=self.dev)
             cond_chunk_full = torch.cat([cond_in, audio_13, end_13], dim=0)
             uncond_chunk_full = torch.cat([uncond_in, audio_13, end_13], dim=0) if self.use_cfg else None
@@ -1564,6 +1760,7 @@ class HV18StreamingEngine:
             model_config=self.model.config,
         )
         self._ref_cache: dict[Path, np.ndarray] = {}
+        self._silence_cache: dict[int, np.ndarray] = {}
         LOG.info(
             "[hv18] Loaded Humaneness-Voice-1.8-Streaming-GRPO-v4-FullFT in %.1fs "
             "(Header-Only VOICE_REF + SW W=%d, CFG=%.2f, T=%.2f, general=%s, stateful StreamingCodec)",
@@ -1581,15 +1778,30 @@ class HV18StreamingEngine:
             if sr != SR_48K:
                 import torchaudio
                 wav = torchaudio.functional.resample(torch.from_numpy(wav).unsqueeze(0), sr, SR_48K)[0].numpy()
-            # Keep 5.04-14.96s clean reference audio cropped BEFORE encoding
-            wav = wav[: int(14.96 * SR_48K)]
+            # Allow up to 45.0s (562 frames) so 2x/3x concatenated refs are NOT silently truncated;
+            # standard single-take refs (3.8-13.0s) remain completely unaffected.
+            wav = wav[: int(45.0 * SR_48K)]
             codes = self.proc.encode_audios_from_wav([torch.from_numpy(wav.copy())], sampling_rate=SR_48K, n_vq=MOSS_N_VQ)[0]
             if isinstance(codes, torch.Tensor):
                 codes = codes.detach().cpu().numpy()
             if codes.ndim == 2 and codes.shape[0] == MOSS_N_VQ and codes.shape[1] != MOSS_N_VQ:
                 codes = codes.T
-            self._ref_cache[key] = codes[:187].astype(np.uint16)
+            self._ref_cache[key] = codes[:562].astype(np.uint16)
         return self._ref_cache[key]
+
+    @torch.inference_mode()
+    def silence_bridge_codes(self, n_frames: int = 3) -> np.ndarray:
+        """Encode a short clean silence gap (`n_frames` @ 12.5 Hz) once in MOSS-v2 RVQ space."""
+        n = max(1, int(n_frames))
+        if n not in self._silence_cache:
+            wav = np.zeros(n * SAMPLES_PER_FRAME, dtype=np.float32)
+            codes = self.proc.encode_audios_from_wav([torch.from_numpy(wav)], sampling_rate=SR_48K, n_vq=MOSS_N_VQ)[0]
+            if isinstance(codes, torch.Tensor):
+                codes = codes.detach().cpu().numpy()
+            if codes.ndim == 2 and codes.shape[0] == MOSS_N_VQ and codes.shape[1] != MOSS_N_VQ:
+                codes = codes.T
+            self._silence_cache[n] = codes[:n].astype(np.uint16)
+        return self._silence_cache[n]
 
     @torch.inference_mode()
     def decode_with_overlap(self, new_frames: np.ndarray, prev_tail: Optional[np.ndarray]) -> np.ndarray:
@@ -1617,11 +1829,16 @@ class HV18StreamingEngine:
         pace: str = "normal",
         reference_path: Optional[Path] = None,
         general_text: Optional[str] = None,
+        prev_tail_codes: Optional[np.ndarray] = None,
+        prev_chunk_history: Optional[Tuple[torch.Tensor, Optional[torch.Tensor]]] = None,
+        smooth_transitions: bool = False,
+        prev_turn_style: Optional[str] = None,
+        speaker_gender: str = "male",
     ) -> HV18StreamSession:
         use_dynamic = (general_text is None and self.general_mode == "dynamic")
         if general_text is None:
             if self.general_mode == "dynamic":
-                gen = dynamic_general_for(style, pace, refresh_index=0)
+                gen = dynamic_general_for(style, pace, refresh_index=0, speaker_gender=speaker_gender)
             elif self.general_mode == "empty":
                 gen = ""
             else:
@@ -1645,4 +1862,9 @@ class HV18StreamingEngine:
             dynamic_general=use_dynamic,
             initial_style=style,
             initial_pace=pace,
+            prev_tail_codes=prev_tail_codes,
+            prev_chunk_history=prev_chunk_history,
+            smooth_transitions=smooth_transitions,
+            prev_turn_style=prev_turn_style,
+            speaker_gender=speaker_gender,
         )

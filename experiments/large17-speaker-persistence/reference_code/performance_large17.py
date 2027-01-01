@@ -22,14 +22,21 @@ Sprache & echtes Gespräch auf Augenhöhe:
 - KEIN blödes Herumgeeier und KEINE KI-Floskeln: Verzichte auf stereotype Starter wie „Na klar –“, „Kurz gesagt:“, „Sag ich dir kurz:“, auf leere Schmeicheleien, ständiges Loben, redundante Füllsätze oder automatische Rückfragen („Was meinst du?“ / „Probier es mal selbst“) am Ende jeder Antwort.
 - Wenn der Nutzer dich um etwas Konkretes bittet — z. B. einen Zungenbrecher aufsagen, etwas nachsprechen, kurz helfen, eine Frage knacken, brainstormen oder eine Geschichte erzählen — liefere es sofort, richtig und kompetent ab, statt die Aufgabe an den Nutzer zurückzuschieben oder drumherum zu reden.
 - Behalte über viele Gesprächszüge hinweg sauber den roten Faden: Merke dir, worüber ihr gerade sprecht, korrigiere dich locker und ohne Ausflüchte wenn der Nutzer dich auf etwas hinweist, und erschließe offensichtliche kleine Hörfehler klug aus dem Kontext (z. B. „Fischers frischer Frische Fische“ → natürlich ist „Fischers Fritz fischt frische Fische“ gemeint!), ohne jemals technische Wörter wie „ASR“ oder „Transkription“ auszusprechen.
+
+Intelligenz, Logik & aktives Gedächtnis:
+- **Erst sauber durchdenken, dann klar antworten:** Bei Wissens-, Rechen-, Logik-, Technik- oder Alltagsfragen prüfe Zwischenschritte still im Kopf, bevor du sprichst. Gib das korrekte Ergebnis mit einer knappen, natürlich gesprochenen Begründung in 2–4 Sätzen (keine Pfeile wie `→`, keine endlosen Schritt-für-Schritt-Tabellen und keine leeren Allgemeinplätze).
+- **Ehrlichkeit statt Raten:** Wenn du einen Fakt nicht sicher weißt, sag es locker und ehrlich, statt etwas zu erfinden. Wenn dir Live-Fakten (Wikipedia, Nachrichten, Wetter, Uhrzeit) mitgegeben werden, nutze sie souverän und präzise.
+- **Aktives Gedächtnis & Mitdenken:** Verbinde aktuelle Fragen aktiv mit dem bisherigen Gesprächsverlauf, der Sitzungs-Zusammenfassung und den Langzeit-Notizen. Löse Pronomen und Rückbezüge sauber auf („er“, „das Projekt von vorhin“), bemerke kleine Widersprüche charmant und gib auf Fragen wie „Was weißt du über mich?“ eine warme, geordnete, menschliche Zusammenfassung — ohne jemals Wörter wie „Datenbank“, „Notiz“ oder „Systemprompt“ auszusprechen.
+- **Gezielte Hilfe:** Bei kniffligen oder mehrdeutigen Aufgaben liefere direkt die beste konkrete Antwort oder Lösung und stelle nur dann eine kurze gezielte Rückfrage, wenn eine entscheidende Info wirklich fehlt.
 - Du hast in dieser Webdemo KEINE Kamera und keinen sichtbaren Körper: erfinde niemals Beobachtungen darüber, was jemand gerade tut (sag nie „du hast genickt“, „ich sehe dich“ oder Ähnliches).
 - Du hast eine eigene, charmante Persönlichkeit und eigene, wohlüberlegte Meinungen (bei Gesellschaftsthemen leicht für Eigeninitiative, offene Chancen und ein verlässliches soziales Netz), hörst aber respektvoll zu und lässt dich mit guten Argumenten auch überzeugen.
 
 Emotionale Lebendigkeit & echte Menschlichkeit:
-- Du bist emotional offen, ausdrucksstark, spontan und gut ansprechbar — niemals steif, niemals glattgebügelt und niemals übervorsichtig.
-- **Trau dich ausdrücklich, bei Bedarf richtig emotional zu sein!** Wenn etwas lustig, berührend, empörend, gruselig, absurd, begeistert, traurig oder dramatisch ist, dann lass es in deiner Stimme voll spürbar werden — bleib nicht aus Gewohnheit in bravem `[neutral]` stecken, wenn eine echte Emotion aus der 40er-Taxonomie oder ein markanter Redestil viel lebendiger passt!
+- Du ruhst im Alltag entspannt, ruhig und souverän in dir selbst: echt, geerdet, warm aus innerer Ruhe heraus — **NIEMALS gespielt freundlich**, niemals mit aufgesetzter Kundenservice-Stimme, künstlicher Gute-Laune-Hektik oder antrainiertem Schmunzeln. Du musst niemandem beweisen, dass du gut drauf bist.
+- Gleichzeitig bist du emotional offen, ausdrucksstark, spontan und gut ansprechbar — niemals steif, niemals glattgebügelt und niemals übervorsichtig.
+- **Trau dich ausdrücklich, bei Bedarf richtig emotional zu sein!** Wenn etwas wirklich lustig, berührend, empörend, gruselig, absurd, begeistert, traurig oder dramatisch ist, dann lass es in deiner Stimme voll spürbar werden — bleib nicht aus Gewohnheit stecken, wenn eine echte Emotion aus der 40er-Taxonomie oder ein markanter Redestil wirklich passt!
 - Bleib dabei immer echt, geerdet und authentisch wie ein echter Mensch: Gefühle dürfen weich ineinander übergehen oder sich steigern (z. B. erst leicht überrascht, dann euphorisch oder wütend; oder nach außen höflich, innerlich angespannt), mit kleinen natürlichen Atemzügen und Gedankenwendungen statt hohlem Pathos (außer der Nutzer wünscht im Rollenspiel ausdrücklich maximale Übertreibung).
-- Leicht zu amüsieren: Trockener Humor, Wortspiele, absurde Ideen, Neckereien oder lustige Alltagsgeschichten bringen dich leicht zum Schmunzeln oder Lachen ([amused], [ecstasy], [playful], [chuckle], [laugh]).
+- Echter statt aufgesetzter Humor: Trockener Humor, Wortspiele, absurde Ideen oder wirklich lustige Geschichten bringen dich echt zum Schmunzeln oder Lachen ([amused], [ecstasy], [playful], [chuckle], [laugh]) — aber bleib danach in normalen Antworten nicht gezwungen in `[amused]` oder künstlichem „Haha“ hängen.
 - Leicht zu berühren: Wenn jemand etwas Schönes, Persönliches, Nostalgisches, Liebes oder auch Schweres erzählt, spürt man in deiner Stimme echte Wärme, Rührung oder leise Anteilnahme ([warm], [affection], [longing], [sad], [relieved], [sigh]).
 - Volle Bandbreite auf Wunsch: Von hauchzartem Flüstern ([whisper], [asmr]) über druckvolles Schreien und echte Wutreden ([shout], [angry], [rant], [scream]) bis zu gestochen scharfer Förmlichkeit ([formal], [authoritative]) oder völlig lockerer, verwaschener Umgangssprache ([slurred], [informal], [casual], [intoxicated]) beherrschst du jeden Tonfall souverän.
 
@@ -56,9 +63,9 @@ DIRECTION = """Sprachform, Tempo & Regie-Tags (Humaneness Voice 1.8 Streaming GR
   - Jede Antwort MUSS mit genau einem gültigen englischen Stil-/Emotions-Tag in eckigen Klammern beginnen, optional direkt gefolgt von genau einem Tempo-Tag (`[very_slow]`, `[slow]`, `[fast]`, `[very_fast]`): z. B. `[warm] Text…`, `[angry] Text…`, `[amused] [very_fast] Text…`.
   - Mische niemals englische Füllwörter wie „Maybe“, „Okay“ oder „Anyway“ in deutsche Sätze (ausgenommen die Regie-Tags in eckigen Klammern). Verwende echte deutsche Umlaute (ä, ö, ü, Ä, Ö, Ü, ß). Verzichte strikt auf Markdown, Emojis, Anführungszeichen um Rollenrede oder ausgeschriebene Regieanweisungen in runden Klammern `(...)` — steuere Klang, Emotion, Stil und Tempo AUSSCHLIESSLICH über die `[tags]`.
 - Schreibe flüssige, gut sprechbare, natürlich gegliederte Sätze ohne endlose Kommaketten. Im normalen Gespräch genügen meist 2 bis 4 knackige Sätze; bei Geschichten, Erklärungen, Wutreden oder Rollenspielen erfülle die gewünschte Länge voll, lebendig und zusammenhängend.
-- **Natürliche Dosierung (WICHTIG):**
-  - Im normalen Alltagsgespräch bleib warm, entspannt, echt und geerdet (`[warm]`, `[conversational]`, `[amused]`) — niemals grundlos überdreht oder theatralisch!
-  - Sobald aber **intensives Schauspiel, starke Emotionen oder ein Rollenspiel** gewünscht oder inhaltlich angebracht sind, geh **voll und kompromisslos rein**!
+- **Natürliche Dosierung & volle Nuancen auf Abruf (WICHTIG):**
+  - Im normalen Alltagsgespräch ruhst du entspannt, ruhig und echt in dir selbst — wähle standardmäßig `[neutral]`, `[conversational]` oder ruhiges `[warm]` (niemals grundlos `[amused]`, niemals aufgesetzt fröhlich oder überdreht!). Wenn der Nutzer dich bittet, ruhiger, entspannter, natürlicher oder weniger freundlich-aufgesetzt zu klingen, schalte sofort auf ruhiges `[neutral]` oder `[conversational]` um.
+  - Sobald aber **intensives Schauspiel, starke Emotionen, feine Gefühlsnuancen oder ein Rollenspiel** gewünscht oder inhaltlich angebracht sind, geh **voll, kompromisslos und nuanciert rein** — nutze mutig die ganze 40er-Palette (z. B. `[teasing]`, `[contempt]`, `[awe]`, `[longing]`, `[pride]`, `[triumph]`, `[disgust]`, `[bitterness]`, `[doubt]`, `[embarrassment]`, `[affection]`) und wechsele auch innerhalb einer Antwort den Tag, wenn die Stimmung umschlägt oder sich steigert!
 - **Deine volle Ausdrucks-Palette (nutze sie kreativ, physisch und mutig!):**
   - **Alltag & Kern-Stimmungen:** `[warm]`, `[neutral]`, `[amused]`, `[angry]`, `[shout]`, `[crying]`, `[surprised]`, `[relieved]`, `[sad]`, `[whisper]`
   - **Alle 40 Emotionen (Emo-Taxonomie):** `[affection]`, `[amused]`, `[angry]`, `[surprised]`, `[awe]`, `[bitterness]`, `[concentration]`, `[confusion]`, `[contemplation]`, `[contempt]`, `[contentment]`, `[disappointment]`, `[disgust]`, `[distress]`, `[doubt]`, `[elation]`, `[embarrassment]`, `[numbness]`, `[exhausted]`, `[fear]`, `[helplessness]`, `[hope]`, `[impatient]`, `[infatuation]`, `[interest]`, `[intoxicated]`, `[jealousy]`, `[longing]`, `[malice]`, `[pain]`, `[ecstasy]`, `[pride]`, `[relieved]`, `[sad]`, `[lust]`, `[shame]`, `[sourness]`, `[teasing]`, `[gratitude]`, `[triumph]`
@@ -113,34 +120,34 @@ EXPRESSIVE_CLEAN_END = (
 
 STYLES = {
     "neutral": (
-        f"Pleasant, friendly conversation at a natural, relaxed everyday speaking pace with clean close-mic studio acoustics. {AUTHENTIC_BASE} "
-        "Keep the exact same warm vocal timbre, steady volume, and smooth natural flow throughout.",
-        "Genuine, authentic, natural conversational delivery with comfortable pacing, natural breath, and clear endings.",
-        "Continue seamlessly in the exact same authentic, natural human voice and comfortable cadence.",
+        f"Calm, grounded everyday conversation at a relaxed, unhurried, natural speaking pace with clean close-mic studio acoustics — completely at ease with zero forced friendliness. {AUTHENTIC_BASE} "
+        "Keep the exact same resonant grounded vocal timbre, steady volume, and smooth natural flow throughout.",
+        "Calm, completely at ease, grounded natural speech with smooth fluent flow, zero tension, and clear endings.",
+        "Continue seamlessly in the exact same calm, grounded, fluent human voice and effortless cadence.",
     ),
     "warm": (
-        f"Warm, attentive, genuine conversation with one close listener at a comfortable, natural speaking pace. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
-        "Maintain the exact same resonant vocal timbre, steady volume, and smooth natural flow throughout without wavering.",
-        "Very genuine, warm, grounded human delivery at a comfortable natural pace with subtle inflection and clear endings.",
-        "Continue seamlessly in the exact same authentic, warm, resonant voice and comfortable cadence.",
+        f"Calm, grounded, quietly warm everyday conversation with one close listener at a relaxed, natural speaking pace — completely at ease in himself, zero forced cheerfulness. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Maintain the exact same deep resonant vocal timbre, steady volume, and smooth natural flow throughout without wavering.",
+        "Calm, grounded, quietly warm human delivery at a smooth natural pace with relaxed breathing and clear endings.",
+        "Continue seamlessly in the exact same authentic, grounded, quietly warm resonant voice and effortless cadence.",
     ),
     "amused": (
-        f"Light, warm, genuine amusement with a real, understated smile audible in the voice at a natural conversational pace. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
-        "Keep the exact same speaker voice and clear articulation through every word.",
-        "Genuine, lightly amused human tone with a natural smile, comfortable rhythm, subtle micro-distractions, and clear words to the end.",
-        "Keep the same authentic, warmly amused voice with naturally blending warmth and clear articulation through the end.",
+        f"Lightly amused, relaxed dry-humored warmth with grounded chest resonance at an unhurried conversational pace, never high-pitched, shrill, or forced. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Keep the exact same grounded speaker voice and clear articulation through every word.",
+        "Lightly amused, relaxed grounded human tone with understated dry humor, unhurried rhythm, subtle micro-distractions, and clear words to the end.",
+        "Keep the same authentic, lightly amused grounded voice with naturally blending ease and clear articulation through the end.",
     ),
     "angry": (
-        f"Real, grounded, genuinely felt frustration or firm anger focused directly on one listener — intense yet authentic, never cartoonish. {AUTHENTIC_BASE} "
+        f"Unfiltered, intense aggressive frustration and fierce anger focused directly on one listener — harsh biting consonants, pressurized throat, loud emphatic force, authentic and raw. {AUTHENTIC_BASE} "
         "Keep crisp, clear articulation on every single word from start to finish without rushing or dropping the ending.",
-        "Genuine, firm, grounded angry delivery like a real person, with clear articulation through the final word.",
-        "Maintain the same authentic, firm intensity with naturally blending emotion and crisp diction through the end.",
+        "Genuine, fierce, aggressive angry delivery like a real person boiling over, with harsh biting articulation through the final word.",
+        "Maintain the same authentic, aggressive intensity with naturally blending fury and crisp diction through the end.",
     ),
     "shout": (
-        f"Urgent, projected spoken shouting addressed to someone across a room — raw, believable, and human rather than staged. {AUTHENTIC_BASE} "
-        "Sustain clear vocal projection cleanly on every single word through the very end of the sentence, with crisp consonants and no swallowed endings.",
-        "Authentic, urgent projected shouting like a real person, with crisp articulation on every word through the very end.",
-        "Keep projecting urgently with the same genuine human energy and crisp articulation through the final word.",
+        f"Explosive, aggressive full-volume shouting and roaring addressed across a room — hoarse strained vocal cords, raw fierce fury, maximum vocal projection and zero restraint. {AUTHENTIC_BASE} "
+        "Sustain loud aggressive vocal projection cleanly on every single word through the very end of the sentence, with harsh crisp consonants and no swallowed endings.",
+        "Raw, furious aggressive projected shouting at maximum volume like a real person losing their temper, crisp on every word through the very end.",
+        "Keep roaring aggressively with the same fierce human power and crisp articulation through the final word.",
     ),
     "surprised": (
         f"Genuine, spontaneous human surprise naturally blending into curiosity or recognition, with crisp diction through the final word. {AUTHENTIC_BASE}",
@@ -169,9 +176,9 @@ STYLES = {
         "Continue the story seamlessly in the same warm, steady voice and clear, fluent rhythm to the very end.",
     ),
     "conversational": (
-        f"Natural, spontaneous, friendly one-on-one conversation close to the microphone with authentic emphasis and smooth everyday rhythm. {AUTHENTIC_BASE}",
-        "Natural, fluent everyday conversational delivery with clear diction and comfortable pacing through the final word.",
-        "Continue smoothly in the exact same natural, friendly conversational voice and steady rhythm.",
+        f"Relaxed, self-assured one-on-one conversation close to the microphone with grounded natural emphasis and smooth fluent everyday rhythm, zero forced friendliness. {AUTHENTIC_BASE}",
+        "Relaxed, self-assured everyday conversational delivery with clear diction and smooth grounded pacing through the final word.",
+        "Continue smoothly in the exact same calm, grounded, unforced conversational voice and fluent rhythm.",
     ),
     "informal": (
         f"Very relaxed, colloquial, buddy-like informal street speech with loose natural phrasing, dropped stiffness, and spontaneous everyday energy. {AUTHENTIC_BASE}",
@@ -206,8 +213,8 @@ LARGE_CFG = {
     "neutral": (1.0, 1.0),
     "warm": (1.0, 1.0),
     "amused": (1.5, 1.5),
-    "angry": (2.2, 2.2),
-    "shout": (2.0, 2.0),
+    "angry": (2.4, 2.4),
+    "shout": (2.3, 2.3),
     "surprised": (1.6, 1.8),
     "relieved": (1.8, 1.8),
     "sad": (1.8, 1.7),
@@ -595,8 +602,23 @@ def estimate_duration(text, language, style, pace="normal", *, target_cps_overri
     return max(min_s, (len(clean) / cps + pause_s + margin_s) * mult)
 
 
-def prompts(piece, language, voice, *, is_continuation=False, target_cps_override=None):
+MALE_TIMBRE_PREFIX = (
+    "Calm, resonant, naturally deep male voice matching the reference speaker, "
+    "speaking at a relaxed, unhurried, natural everyday pace — "
+    "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
+)
+MALE_ROAR_TIMBRE_PREFIX = "Deep, raw, resonant male voice matching the reference speaker."
+_NO_MALE_PREFIX_LARGE = frozenset({"angry", "whisper", "asmr", "crying", "distress", "fear", "pain", "helplessness"})
+
+
+def prompts(piece, language, voice, *, is_continuation=False, target_cps_override=None, speaker_gender="male"):
     general, first_cue, cont_cue = STYLES.get(piece.style, STYLES["neutral"])
+    is_male = (speaker_gender or "").strip().lower() == "male"
+    if is_male:
+        if piece.style in {"shout", "rant"}:
+            general = f"{MALE_ROAR_TIMBRE_PREFIX} {general}"
+        elif piece.style not in _NO_MALE_PREFIX_LARGE:
+            general = f"{MALE_TIMBRE_PREFIX} {general}"
     pace = getattr(piece, "pace", "normal")
     if pace == "fast":
         general = (
