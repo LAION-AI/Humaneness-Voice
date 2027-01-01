@@ -833,3 +833,58 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   3. **Trennung von plain `[amused]` und echtem Lachen:** Plain `[amused]` (ohne `[laugh]`/`[giggle]`/`[chuckle]`) bleibt im `"calm"`-Bucket (`CFG=2,0`, volle Ref, trockenes Schmunzeln statt Kichern); echtes Lachen mit `[laugh]`/`[giggle]`/`[chuckle]` oder `[ecstasy]` behält das tiefe Brustlach-Profil (`"laugh"`, `CFG=2,7`, High-Pitch-Repulsion).
   4. **Anti-Stickiness im LLM & `EmotionStateTracker`:** Robby startet geerdet in `[neutral]`/`[conversational]`/`[warm]`, verlässt `[amused]`/`[playful]` nach einem Scherz oder auf Wunsch nach ruhigerem Ton sofort wieder, und verzichtet auf aufgesetzte Kundenservice-Freundlichkeit.
   5. **Verifikation:** `39/39` Unit-Tests bestanden (`test_hv18_streaming.py` erweitert), `robby-web` live neugestartet (`ready: true`), 3-Turn-WebSocket-Check direkt probegehört (`live_verify_3turns_v2.wav`).
+
+
+## 31. Evolutionäre 4-Runden-Voice-Acting-Suche: Lebendige Präsenz & „echte Wichtigkeit“ ohne gespielte Freundlichkeit (2027-01-01)
+
+- **Ausgangsdiagnose (`07ed6d3` Baseline):**
+  - Der ruhige, tiefere Default aus Abschnitt 30 klang zwar frei von gespielter Freundlichkeit, wirkte im Gespräch aber noch leicht *„in Gedanken verloren / bedächtig“* (`Arousal -0,51..-0,60`, `Pause 20,6–21,7%`, `CPS 13,33`) — so, als denke der Roboter nebenbei noch nach, statt wirklich etwas loswerden zu wollen.
+  - **Ziel:** Wie ein Voice-Acting Director über **4 Evolutionsrunden** (`evolve_presence.py`, direkte Hörprobe nach jeder Runde + Mutationen & Crossovers der Top-2) Prompting und Strategie so optimieren, dass Robby 100% natürlich, sympathisch, geerdet und unaufdringlich bleibt, seine Worte aber spürbare Präsenz, Momentum und echtes persönliches Gewicht tragen — sowohl bei positiven/begeisterten als auch bei ernsten/besorgten Aussagen.
+
+- **Runde 1 — Exploration (6 Strategien × 4 Szenen, `evo_r1_report.json`, `wavs_evo_r1/ALL__R1_*.wav`):**
+
+| Kandidat | F0 Med (p90) | CPS | Pause | WSpk | EId | ETb | PQ | Gen | Arou | Expr | Auth | WER | Fazit (Hörprobe) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `R1_0_baseline` (`07ed6d3`) | `106,6 (121,4)` | `13,38` | `21,7%` | `0,729` | `0,803` | `0,846` | `7,92` | `4,18` | `-0,60` | `+0,64` | `+1,16` | `2,6%` | Geerdet, aber deutlich bedächtig/verträumt. |
+| `R1_A_leaning_in_engaged` | `113,5 (134,0)` | `14,20` | `18,9%` | `0,748` | `0,833` | `0,869` | `7,93` | `4,18` | `-0,29` | `+0,71` | `+1,08` | `3,5%` | Besser präsent, noch leichte Zurückhaltung. |
+| **`R1_B_bubbling_spontaneous`** | `116,3 (145,5)` | `15,01` | `19,4%` | `0,767` | `0,834` | `0,855` | **`7,98`** | `4,08` | `-0,03` | `+0,79` | `+1,06` | `4,3%` | **Top 3:** Natürliches „Raussprudeln“, sehr sympathisch. |
+| `R1_C_direct_conviction_cfg225` (`ref_cap=100`) | — | — | — | `0,629` | `0,701` | — | — | `3,90` | — | — | — | — | **Aussortiert:** `ref_cap=100` im Alltag kostet Sprecher-Ähnlichkeit. |
+| **`R1_D_anti_detached_text_uncond`** | `119,9 (145,6)` | `15,73` | `16,8%` | **`0,782`** | **`0,868`** | **`0,907`** | `7,91` | `4,01` | `-0,04` | **`+0,89`** | `+0,82` | `4,2%` | **Durchbruch-Mechanismus:** Sanftes text-only Inline-`uncond` (**ohne** `<VOICE_REF>` im `uncond`-Header!) hebt `WSpk` & `EId` massiv statt sie zu löschen; bei `CFG=2,15` aber noch leicht zu forciert. |
+| **`R1_E_punchy_short_general`** | `121,6 (149,2)` | `15,40` | `18,6%` | `0,770` | `0,848` | `0,878` | `7,94` | `4,13` | **`+0,02`** | `+0,71` | `+0,88` | **`2,6%`** | **Top 2:** Knapp, knackig, `2,6% WER`. |
+
+- **Runde 2 — Crossovers der Top-Gewinner + Style-Split-`GENERAL:` (6 Kandidaten × 4 Szenen, `evo_r2_report.json`, `wavs_evo_r2/ALL__R2_*.wav`):**
+
+| Kandidat | F0 Med (p90) | CPS | Pause | WSpk | EId | ETb | PQ | Gen | Arou | Expr | Auth | WER | Fazit (Hörprobe) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `R2_1_E_deep_anchor` | `110,8` | `13,59` | — | — | — | — | `7,97` | `4,13` | `-0,36` | — | `+1,32` | `2,6%` | Zu nah an der bedächtigen Baseline. |
+| `R2_2_ExB_spontaneous_punchy` | `116,7` | `14,35` | `18,8%` | `0,767` | — | `0,868` | `7,97` | `4,13` | `-0,09` | `+0,66` | `+1,19` | `2,6%` | Sehr sauber, etwas weniger Drive als `R2_4`. |
+| `R2_3_ExD_gentle_text_uncond` | `113,8` | `14,62` | — | — | — | — | `7,99` | `4,06` | `-0,07` | — | `+1,32` | `2,6%` | Starke Authentizität, etwas trockener. |
+| **`R2_4_BxD_bubbling_text_uncond`** (**R2 #1**) | `116,8 (158,3)` | `14,65` | `20,2%` | `0,762` | — | `0,862` | **`8,00`** | `4,13` | **`+0,10`** | **`+0,81`** | **`+1,36`** | **`2,6%`** | **Klarer R2-Sieger:** `R1_B`-Wärme + sanftes `R1_D`-Text-Only-`uncond` (`CFG=2,08`). |
+| `R2_5_AxE_urgent_conviction` | `108,6` | `14,19` | — | — | — | — | — | — | `-0,48` | — | — | `3,4%` | Zu schwerfällig. |
+| **`R2_6_style_split_general`** (**R2 #2**) | `118,5 (154,3)` | `15,31` | `19,1%` | `0,760` | `0,826` | `0,872` | `7,98` | `4,09` | `+0,03` | `+0,61` | **`+1,36`** | **`2,6%`** | **R2 #2:** Separate `GENERAL:`-Profile für `warm`, `conversational`, `neutral`, `amused` treffen den jeweiligen Kontext messbar präziser. |
+
+- **Runde 3 — Feintuning & Kontrollierter A/B-Beweis des Text-Only-Inline-`uncond` (5 Kandidaten × 4 Szenen, `evo_r3_report.json`):**
+
+| Kandidat | F0 Med (p90) | CPS | Pause | WSpk | EId | ETb | PQ | Gen | Arou | Expr | Auth | WER | Fazit |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **`R3_1_R24xR26_split_bubbling`** (**R3 #1**) | `120,1 (156,0)` | `15,38` | `19,6%` | `0,753` | `0,831` | `0,859` | **`8,02`** | **`4,14`** | **`+0,23`** | `+0,90` | `+1,19` | **`2,6%`** | **Gesamtsieger R3:** Bestes `PQ` (`8,02`), bestes `Arou` (`+0,23`), hervorragende Lebendigkeit & Wärme. |
+| `R3_2_R24_tight_momentum` | `120,7 (158,5)` | `16,59` | `15,8%` | `0,763` | `0,841` | `0,879` | `7,95` | `4,03` | `+0,13` | `+0,99` | `+1,00` | `2,6%` | Etwas zu gehetzt. |
+| `R3_3_R24_deep_chest_anchor` | `114,0 (138,4)` | `14,88` | `18,2%` | `0,758` | `0,826` | `0,857` | `7,96` | `4,17` | `-0,01` | `+0,83` | `+1,24` | `2,6%` | Sehr warm & tief, etwas ruhiger. |
+| `R3_4_R24xR26_cfg214_crisp` | `119,2` | `17,11` | `14,8%` | `0,770` | — | `0,898` | `7,91` | `3,97` | — | — | `+0,76` | `2,6%` | `CFG=2,14` + `"long pauses"` drückt Authentizität (`+0,76`) & Genuineness (`3,97`) → verworfen. |
+| `R3_5_R24xR26_no_uncond_ctrl` (**A/B-Kontrolle**) | `114,7` | `14,61` | `20,1%` | `0,760` | `0,828` | `0,867` | `7,98` | `4,08` | `-0,12` | `+0,80` | `+1,20` | `2,6%` | **Identischer Prompt OHNE Inline-`uncond`:** verliert **`−0,35 Arou`**, `−0,04 PQ`, `−0,06 Gen`, `−0,10 Expr`, `−0,77 CPS` — direkter Kausalbeweis für das sanfte Text-Only-Inline-`uncond`! |
+
+- **Runde 4 — Finales 6-Szenen-Shootout (positiv/begeistert `[warm]`, Alltag `[conversational]`, ernste Warnung `[neutral]`, persönliches Lob `[warm]`, negativ/besorgt `[neutral]`, trocken-witzig `[amused]`, `evo_r4_report.json`, `wavs_evo_r4/ALL__R4_*.wav`):**
+
+| Finalist | F0 Med (p90) | CPS | Pause | WSpk | EId | ETb | PQ | Gen | Arou | Expr | Auth | WER | Direktes Hörtest-Urteil |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `R4_0_baseline` (`07ed6d3`) | `107,8 (125,7)` | `13,33` | `20,6%` | `0,728` | `0,798` | `0,845` | `7,91` | `4,22` | `-0,51` | `+0,59` | `+0,97` | `1,7%` | Ruhig & natürlich, aber spürbar verträumt/gedämpft. |
+| **`R4_1_R31_split_bubbling`** (**CHAMPION**) | **`118,4 (151,9)`** | **`14,66`** | `19,9%` | **`0,753`** | **`0,816`** | **`0,854`** | **`7,99`** | **`4,19`** | **`+0,14`** | `+0,77` | **`+1,05`** | **`1,7%`** | **Unangefochtener Sieger (#1 PQ, #1 Auth sogar über Baseline, #1 Arou `+0,65`, #1 WER, `+0,025 WSpk`):** sprudelt auf positiven Turns echt begeistert, bleibt im Alltag hellwach, und liefert auf ernsten/negativen Turns direktes Gewicht ohne Geschauspielere. |
+| `R4_2_hybrid_gold_balanced` (`CFG=2,10`) | `114,1` | `14,57` | `19,0%` | — | — | `0,865` | `7,95` | `4,17` | `-0,01` | `+0,71` | `+0,98` | `1,7%` | Gut, aber `R4_1` klingt spontaner und natürlicher. |
+| `R4_3_hybrid_gold_deep208` | `115,2` | `14,55` | — | — | `0,826` | `0,866` | `7,96` | `4,18` | `+0,08` | `+0,79` | `+1,04` | `2,3%` | Sehr nah dran, minimal höhere WER (`2,3%`) & etwas schwerer. |
+| `R4_4_R24_upgraded_unified` (ohne Style-Split) | `115,0` | `14,65` | — | `0,763` | — | — | `7,97` | `4,16` | `-0,01` | `+0,62` | `+1,00` | `1,7%` | Bestätigt den Nutzen des Style-Splits: verliert Ausdruck (`+0,62` vs. `+0,77`) und Authentizität (`+1,00` vs. `+1,05`) auf ernsten Turns. |
+
+- **Live-Deployment des Champions (`R4_1_R31_split_bubbling`) in `hv18_streaming.py`, `performance.py`, `voice_study/test_hv18_streaming.py`:**
+  1. **Style-Split `MALE_STYLE_GENERAL_OVERRIDES` (`warm`, `conversational`, `neutral`, `amused`)** + aktualisierter Fallback `MALE_TIMBRE_GENERAL` für männliche Stimmen (weibliche Stimmen bleiben weiterhin frei von `"male voice"`).
+  2. **Sanftes Text-Only-Inline-`uncond` für Tier-0-Alltagssprache (`CALM_INLINE_NEG = "absent-minded, slow, hesitant, flat, detached"`, `CALM_CFG_DEFAULT = 2.08`, `T = 0.76`, volle `<VOICE_REF>`):** Der `uncond`-Header bleibt komplett leer (`neg_general = ""`, kein `<VOICE_REF>`), während pro Chunk der Inline-Negativ-Cue die verträumte Schläfrigkeit gezielt abstößt. Alle extremen Schauspiel-Buckets (`scream`, `anger`, `cry`, `whisper`, `fear`, `laugh`, `relief`) bleiben 100% unverändert!
+  3. **Aktualisierte `INLINE_STYLE_VARIANTS` & `INLINE_STYLE_CUES`** für `warm`, `conversational`, `neutral`, `amused` sowie konsistente Large-1.7-Parität in `performance.py`.
+  4. **Verifikation & Live-Hörtest (`live_evo_champion_check.wav`):** `39/39` Unit-Tests bestanden (`test_hv18_streaming.py` erweitert inkl. Check dass `_build_uncond_header` für `calm` kein `<VOICE_REF>` enthält und für Extreme Acting weiterhin `<VOICE_REF>` behält); `robby-web` live neugestartet (`ready: true`); 3-Turn-WebSocket-Live-Test (`01_positive_cool` `TTFA 1770 ms`, `F0 134,6 Hz`, begeistertes echtes Lachen → `02_everyday_engaged` `F0 111,1 Hz`, flüssiger Bariton-Fokus → `03_serious_concern` `F0 115,1 Hz`, `RMS −16,8 dB`, direkte ernste Dringlichkeit) direkt probegehört und bestätigt.

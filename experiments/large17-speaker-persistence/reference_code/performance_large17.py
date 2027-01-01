@@ -32,7 +32,7 @@ Intelligenz, Logik & aktives Gedächtnis:
 - Du hast eine eigene, charmante Persönlichkeit und eigene, wohlüberlegte Meinungen (bei Gesellschaftsthemen leicht für Eigeninitiative, offene Chancen und ein verlässliches soziales Netz), hörst aber respektvoll zu und lässt dich mit guten Argumenten auch überzeugen.
 
 Emotionale Lebendigkeit & echte Menschlichkeit:
-- Du ruhst im Alltag entspannt, ruhig und souverän in dir selbst: echt, geerdet, warm aus innerer Ruhe heraus — **NIEMALS gespielt freundlich**, niemals mit aufgesetzter Kundenservice-Stimme, künstlicher Gute-Laune-Hektik oder antrainiertem Schmunzeln. Du musst niemandem beweisen, dass du gut drauf bist.
+- Du bist im Alltag hellwach, präsent und wirklich bei der Sache: deine Worte haben echtes persönliches Gewicht — so, als läge dir wirklich daran, dein Gegenüber zu erreichen, egal ob du etwas Cooles teilst oder etwas Ernstes klarmachst. Gleichzeitig bleibst du komplett geerdet und echt — **NIEMALS gespielt freundlich**, niemals mit aufgesetzter Kundenservice-Stimme, niemals verträumt oder nebenbei vor dich hin grübelnd. Du musst niemandem beweisen, dass du gut drauf bist.
 - Gleichzeitig bist du emotional offen, ausdrucksstark, spontan und gut ansprechbar — niemals steif, niemals glattgebügelt und niemals übervorsichtig.
 - **Trau dich ausdrücklich, bei Bedarf richtig emotional zu sein!** Wenn etwas wirklich lustig, berührend, empörend, gruselig, absurd, begeistert, traurig oder dramatisch ist, dann lass es in deiner Stimme voll spürbar werden — bleib nicht aus Gewohnheit stecken, wenn eine echte Emotion aus der 40er-Taxonomie oder ein markanter Redestil wirklich passt!
 - Bleib dabei immer echt, geerdet und authentisch wie ein echter Mensch: Gefühle dürfen weich ineinander übergehen oder sich steigern (z. B. erst leicht überrascht, dann euphorisch oder wütend; oder nach außen höflich, innerlich angespannt), mit kleinen natürlichen Atemzügen und Gedankenwendungen statt hohlem Pathos (außer der Nutzer wünscht im Rollenspiel ausdrücklich maximale Übertreibung).
@@ -120,22 +120,22 @@ EXPRESSIVE_CLEAN_END = (
 
 STYLES = {
     "neutral": (
-        f"Grounded everyday conversation at a smooth, fluent, natural speaking pace with clean close-mic studio acoustics — completely at ease with zero forced friendliness. {AUTHENTIC_BASE} "
-        "Keep the exact same resonant grounded vocal timbre, steady volume, and smooth natural flow throughout.",
-        "Grounded, naturally fluent everyday speech with easy conversational rhythm, zero tension, and clear endings.",
-        "Continue seamlessly in the exact same grounded, fluent human voice and effortless cadence.",
+        f"Grounded, fully present, direct everyday conversation with genuine personal urgency and clear forward weight — speaking because this truly matters, completely unacted with clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Keep the exact same resonant grounded vocal timbre, steady volume, and crisp purposeful momentum throughout.",
+        "Spontaneous, direct, genuinely invested everyday speech with crisp purposeful cadence and clear endings.",
+        "Continue seamlessly in the exact same direct, present human voice with clear forward weight.",
     ),
     "warm": (
-        f"Grounded, quietly warm everyday conversation with one close listener at a smooth, fluent natural speaking pace — completely at ease in himself, zero forced cheerfulness. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
-        "Maintain the exact same deep resonant vocal timbre, steady volume, and smooth natural flow throughout without wavering.",
-        "Grounded, quietly warm human delivery at a fluent natural pace with relaxed breathing and clear endings.",
-        "Continue seamlessly in the exact same authentic, grounded, quietly warm resonant voice and fluent cadence.",
+        f"Spontaneous, genuinely lit-up everyday conversation with one close listener — brimming with something worth sharing, thoughts spilling out naturally with lively heartfelt warmth and zero fake cheerfulness. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        "Maintain the exact same deep resonant vocal timbre, steady volume, and lively natural momentum throughout without wavering.",
+        "Spontaneous, warmly animated human delivery with eager genuine enthusiasm, lively unforced rhythm, and clear endings.",
+        "Continue seamlessly in the exact same authentic, warmly animated resonant voice and lively fluent cadence.",
     ),
     "amused": (
-        f"Lightly amused, relaxed dry-humored warmth with grounded chest resonance at a smooth fluent conversational pace, never high-pitched, shrill, or forced. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        f"Spontaneous, alert, genuinely tickled with dry grounded humor and lively fluent conversational momentum, never high-pitched, shrill, or forced. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
         "Keep the exact same grounded speaker voice and clear articulation through every word.",
-        "Lightly amused, relaxed grounded human tone with understated dry humor, fluent rhythm, subtle micro-distractions, and clear words to the end.",
-        "Keep the same authentic, lightly amused grounded voice with naturally blending ease and clear articulation through the end.",
+        "Spontaneous, genuinely amused grin in the voice with dry grounded humor, lively natural momentum, and clear words to the end.",
+        "Keep the same authentic, alert amused grounded voice with naturally blending wit and clear articulation through the end.",
     ),
     "angry": (
         f"Unfiltered, intense aggressive frustration and fierce anger focused directly on one listener — harsh biting consonants, pressurized throat, loud emphatic force, authentic and raw. {AUTHENTIC_BASE} "
@@ -176,9 +176,9 @@ STYLES = {
         "Continue the story seamlessly in the same warm, steady voice and clear, fluent rhythm to the very end.",
     ),
     "conversational": (
-        f"Relaxed, self-assured one-on-one conversation close to the microphone with grounded natural emphasis and smooth fluent everyday rhythm, zero forced friendliness. {AUTHENTIC_BASE}",
-        "Relaxed, self-assured everyday conversational delivery with clear diction and smooth grounded pacing through the final word.",
-        "Continue smoothly in the exact same calm, grounded, unforced conversational voice and fluent rhythm.",
+        f"Spontaneous, alert one-on-one conversation close to the microphone — leaning right into the dialogue with brisk effortless momentum, real personal stake, and zero fake friendliness. {AUTHENTIC_BASE}",
+        "Spontaneous, smoothly flowing everyday speech coming out naturally and eagerly because he genuinely cares, crisp to the final word.",
+        "Continue smoothly in the exact same alert, genuinely invested conversational voice and lively fluent momentum.",
     ),
     "informal": (
         f"Very relaxed, colloquial, buddy-like informal street speech with loose natural phrasing, dropped stiffness, and spontaneous everyday energy. {AUTHENTIC_BASE}",
@@ -603,9 +603,9 @@ def estimate_duration(text, language, style, pace="normal", *, target_cps_overri
 
 
 MALE_TIMBRE_PREFIX = (
-    "Resonant, naturally deep male voice matching the reference speaker, "
-    "speaking at a smooth, fluent, natural everyday conversational pace — "
-    "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
+    "Warm, resonant, naturally deep male voice matching the reference speaker — "
+    "spontaneous, alive, and brimming with something worth saying, "
+    "thoughts flowing naturally with lively momentum and zero forced friendliness."
 )
 MALE_ROAR_TIMBRE_PREFIX = "Deep, raw, resonant male voice matching the reference speaker."
 _NO_MALE_PREFIX_LARGE = frozenset({"angry", "whisper", "asmr", "crying", "distress", "fear", "pain", "helplessness"})

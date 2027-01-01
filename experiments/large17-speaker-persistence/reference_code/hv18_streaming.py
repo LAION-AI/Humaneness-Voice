@@ -78,11 +78,11 @@ COMPACT_GENERAL_HEADERS = {
 # Ablations (Phase 3B) proved omitting clinical narrator headers ("clear articulation, steady volume")
 # and applying vivid human cues per chunk lifts AudioBox PQ to 7.80-7.90, Genuineness +0.4, Blend +1.2.
 INLINE_STYLE_CUES = {
-    "neutral": "grounded, naturally fluent everyday speech, easy lively conversational rhythm, zero tension, zero forced friendliness",
-    "warm": "grounded, quietly warm everyday speech, fluent natural conversational flow, completely at ease with zero forced cheerfulness",
-    "conversational": "relaxed, self-assured everyday conversation, fluent natural cadence, grounded and completely unforced",
+    "neutral": "spontaneous, direct, speaking with genuine personal urgency and weight because this truly matters, completely unacted",
+    "warm": "spontaneous, warmly animated, thoughts spilling out naturally with eager genuine enthusiasm, lively unforced human rhythm",
+    "conversational": "spontaneous, smoothly flowing everyday speech, thoughts coming out naturally and eagerly because he genuinely cares",
     "casual": "easygoing, grounded casual everyday speech, smooth fluent flow, zero stiffness or forced energy",
-    "amused": "lightly amused, grounded grin in the voice, dry low-key humor, smooth fluent warmth",
+    "amused": "spontaneous, genuinely amused grin in the voice, dry grounded humor flowing with lively natural momentum",
     "angry": "genuinely frustrated, firm, intense angry delivery, sharp emphatic stress",
     "shout": "urgent, loud projected shouting, raw emphatic energy, crisp words",
     "rant": "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
@@ -111,19 +111,19 @@ INLINE_STYLE_CUES = {
 # escalating intensity through Sentence 10, Gen 4.07 -> 4.22, WER 0.0%).
 INLINE_STYLE_VARIANTS = {
     "neutral": (
-        "grounded, naturally fluent everyday speech, easy lively conversational rhythm, zero tension, zero forced friendliness",
-        "relaxed, grounded everyday voice, fluent natural cadence, quiet self-assurance",
-        "deeply natural everyday human voice, zero performative energy, smooth fluent phrasing",
+        "spontaneous, direct, speaking with genuine personal urgency and weight because this truly matters, completely unacted",
+        "engaged, focused, thoughts flowing with authentic importance and clear forward drive, zero drifting",
+        "direct, genuinely invested speech, crisp purposeful cadence with real weight behind every phrase",
     ),
     "warm": (
-        "grounded, quietly warm everyday speech, fluent natural conversational flow, completely at ease with zero forced cheerfulness",
-        "genuinely at ease, warm low-key everyday conversation, naturally kind without trying hard, fluent natural cadence",
-        "relaxed, grounded warm human voice, calm chest resonance, smooth fluent ease",
+        "spontaneous, warmly animated, thoughts spilling out naturally with eager genuine enthusiasm, lively unforced human rhythm",
+        "genuinely excited to share this, words flowing smoothly with real warmth and lively momentum, authentic human energy",
+        "vibrant, sympathetic, naturally bubbling everyday voice, crisp fluent pace and heartfelt conviction",
     ),
     "conversational": (
-        "relaxed, self-assured everyday conversation, fluent natural cadence, grounded and completely unforced",
-        "genuine everyday talk, smooth fluent natural rhythm, quiet warmth and easy flow",
-        "grounded, comfortable one-on-one conversation, smooth fluent flow, completely at ease",
+        "spontaneous, smoothly flowing everyday speech, thoughts coming out naturally and eagerly because he genuinely cares",
+        "animated, alert, naturally flowing conversation, talking directly to a close friend with real energy and zero hesitation",
+        "lively, genuinely invested everyday talk, smooth brisk cadence and natural expressive emphasis",
     ),
     "storytelling": (
         "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
@@ -131,9 +131,9 @@ INLINE_STYLE_VARIANTS = {
         "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
     ),
     "amused": (
-        "lightly amused, grounded grin in the voice, dry low-key humor, smooth fluent warmth",
-        "quietly tickled, warm understated amusement, relaxed chest resonance, natural fluent ease",
-        "easygoing, subtly amused tone, calm low-pitched warmth and natural dry smile",
+        "spontaneous, genuinely amused grin in the voice, dry grounded humor flowing with lively natural momentum",
+        "quietly tickled, alert warm amusement, resonant low voice with crisp fluent wit",
+        "easygoing, genuinely amused conversational tone, natural dry smile and lively human flow",
     ),
     "angry": (
         "fierce tight pressurized vocal cords, harsh aggressive clipped articulation, loud sharp furious angry bursts, boiling rage",
@@ -291,15 +291,40 @@ INLINE_STYLE_VARIANTS = {
     ),
 }
 
-# Gender-aware male timbre anchors for `GENERAL:` (validated via controlled F0 + EARS + listening ablations):
-# - Everyday & joyful speech: grounded, calm, slightly slower & deeper (~103.8 Hz med, 11.6 c/s, Gen 4.45 #1,
-#   WSpk 0.723, zero forced/put-on friendliness); eliminates high-pitched laugh spikes (138 -> 103 Hz)!
-# - Roaring/shouting: omits "calm/warm" so shouting stays raw, loud (-13.9 dB), and maximally aggressive!
+# Gender-aware male timbre anchors for `GENERAL:` (validated via 4-round evolutionary voice-acting search,
+# `evo_r1` -> `evo_r4`, winner `R4_1_R31_split_bubbling`):
+# - Style-split everyday male headers (`warm`, `conversational`, `neutral`, `amused`): keeps Christoph's warm
+#   resonant voice alive, present, and carrying genuine conversational momentum (F0 ~118 Hz, CPS 14.66,
+#   PQ 7.99 #1, Gen 4.19, Auth +1.05 #1, Arou +0.14 vs -0.51 baseline, WSpk 0.753, WER 1.7%) — enthusiastic on
+#   positive turns and genuinely earnest/direct on serious/negative turns with zero fake cheerfulness or acting!
+# - Roaring/shouting: omits "warm" so shouting stays raw, loud (-13.9 dB), and maximally aggressive!
 MALE_TIMBRE_GENERAL = (
-    "Resonant, naturally deep male voice matching the reference speaker, "
-    "speaking at a smooth, fluent, natural everyday conversational pace — "
-    "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
+    "Warm, resonant, naturally deep male voice matching the reference speaker — "
+    "spontaneous, alive, and brimming with something worth saying, "
+    "thoughts flowing naturally with lively momentum."
 )
+MALE_STYLE_GENERAL_OVERRIDES = {
+    "warm": (
+        "Warm, resonant, naturally deep male voice matching the reference speaker — "
+        "spontaneous, genuinely lit up, and brimming with something exciting to share, "
+        "thoughts spilling out naturally with lively heartfelt warmth, zero fake cheerfulness."
+    ),
+    "conversational": (
+        "Warm, resonant, naturally deep male voice matching the reference speaker — "
+        "spontaneous, alert, and leaning right into the conversation, "
+        "thoughts flowing naturally with brisk effortless momentum and real personal stake."
+    ),
+    "neutral": (
+        "Grounded, resonant, naturally deep male voice matching the reference speaker — "
+        "fully present, direct, and earnest, speaking with genuine personal urgency "
+        "and clear forward weight because this truly matters, completely unacted."
+    ),
+    "amused": (
+        "Warm, resonant, naturally deep male voice matching the reference speaker — "
+        "spontaneous, alert, and genuinely tickled with dry grounded humor, "
+        "lively fluent conversational momentum."
+    ),
+}
 MALE_ROAR_TIMBRE_GENERAL = (
     "Deep, raw, resonant male voice matching the reference speaker."
 )
@@ -361,8 +386,8 @@ DYNAMIC_GENERAL_VARIANTS = {
         "Floaty, blissful, cheerfully giggly tone — loose, silly, warm, and delightfully rambling throughout.",
     ),
     "amused": (
-        "Lightly amused, relaxed dry-humored warmth — understated, grounded chest resonance, fluent natural ease without forced chuckling.",
-        "Quietly amused, easygoing smiling tone — relaxed lower male warmth, fluent conversational flow, genuinely at ease.",
+        "Spontaneous, alert, genuinely tickled with dry grounded humor and lively fluent conversational momentum.",
+        "Quietly amused, warm dry wit, smooth fluent conversational ease without forced chuckling.",
     ),
     "surprised": (
         "Sudden genuine startled surprise — sharp audible onset, spontaneous disbelief and lively authentic astonishment.",
@@ -515,7 +540,11 @@ def dynamic_general_for(
     st = (style or "neutral").strip().lower()
     is_male = (speaker_gender or "").strip().lower() == "male"
     if pace == "normal" and st in CALM_STYLES:
-        return MALE_TIMBRE_GENERAL if is_male else ""
+        if not is_male:
+            return ""
+        return MALE_STYLE_GENERAL_OVERRIDES.get(st, MALE_TIMBRE_GENERAL)
+    if pace == "normal" and st == "amused" and is_male:
+        return MALE_STYLE_GENERAL_OVERRIDES["amused"]
     variants = DYNAMIC_GENERAL_VARIANTS.get(st)
     if variants:
         base = variants[int(refresh_index) % len(variants)]
@@ -624,6 +653,13 @@ HV18_BURST_LABELS = {
 #   - Abrupt loud startled shriek -> organic shaky breathing recovery (Surprise +5.34..+5.81, dArou +2.81)
 #   - Natural uncontrollable giggling/laughing (Amusement +3.83, 0% WER)
 # Meanwhile Tier 0 everyday calm styles stay 100% untouched (empty uncond, Mode 4 GENERAL="", CFG=2.0, PQ 7.85+).
+# Gentle text-only inline negative cue for everyday `calm` speech (NO `<VOICE_REF>` or `GENERAL:` in uncond!).
+# Proven in Round 3 controlled A/B (`R3_1` vs `R3_5`) and Round 4 6-scene shootout (`R4_1_R31_split_bubbling`):
+# keeping the uncond header empty preserves & boosts speaker identity (WSpk +0.025, EId +0.018) while repelling
+# sleepy/detached phrasing per chunk lifts Arousal (+0.35), PQ (8.02), Genuineness (+0.06), and Authenticity (+1.05).
+CALM_INLINE_NEG = "absent-minded, slow, hesitant, flat, detached"
+CALM_CFG_DEFAULT = 2.08
+
 CONTRASTIVE_NEG_PROFILES = {
     "scream": (
         "calm, quiet, soft, whispered, gentle, polite, mild, smiling, relaxed, moderate, flat unemotional monotone studio reading voice",
@@ -743,8 +779,8 @@ def contrastive_profile_for(
         ng, ni = CONTRASTIVE_NEG_PROFILES["laugh"]
         return "laugh", ng, ni, max(base_cfg, 2.7), max(base_temp, 0.78), 100
     if st == "amused" and not ef and pace == "normal":
-        # Plain [amused] without an explicit laugh burst stays grounded & unforced (no CFG=2.4 over-acting!)
-        return "calm", "", "", base_cfg, base_temp, None
+        # Plain [amused] without an explicit laugh burst stays grounded & alert with gentle text-only inline uncond
+        return "calm", "", CALM_INLINE_NEG, max(base_cfg, CALM_CFG_DEFAULT), base_temp, None
     if st == "relieved" and ef in RELIEF_BREATH_BURSTS:
         ng, ni = CONTRASTIVE_NEG_PROFILES["relief"]
         return "relief", ng, ni, max(base_cfg, 2.5), max(base_temp, 0.78), 100
@@ -755,7 +791,7 @@ def contrastive_profile_for(
     if st not in CALM_STYLES or pace != "normal":
         ref_cap = None if st in {"formal", "authoritative"} else 63
         return "mod", "", "", max(base_cfg, 2.2), max(base_temp, 0.78), ref_cap
-    return "calm", "", "", base_cfg, base_temp, None
+    return "calm", "", CALM_INLINE_NEG, max(base_cfg, CALM_CFG_DEFAULT), base_temp, None
 
 
 def expressive_profile_for(
@@ -1510,7 +1546,7 @@ class HV18StreamSession:
             u_clean = strip_inline_directions(chunk.clean_text) or chunk.clean_text
             u_text = (
                 f"({self._active_neg_inline}) {u_clean}"
-                if (self._active_neg_inline and self._active_neg_general and self.ref_codes is not None and len(self.ref_codes) > 0)
+                if (self._active_neg_inline and self.ref_codes is not None and len(self.ref_codes) > 0)
                 else u_clean
             )
             u_ids = (

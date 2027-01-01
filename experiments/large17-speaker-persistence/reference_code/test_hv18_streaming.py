@@ -144,19 +144,27 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertTrue(inline_cue_for("triumph"))
 
     def test_dynamic_general_and_varied_inline_cues_prevent_emotion_decay(self):
-        from hv18_streaming import MALE_ROAR_TIMBRE_GENERAL, MALE_TIMBRE_GENERAL
-        # Male calm styles get warm deep resonant male timbre anchor; female stays Mode 4 empty GENERAL=""
-        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0, speaker_gender="male"), MALE_TIMBRE_GENERAL)
+        from hv18_streaming import MALE_ROAR_TIMBRE_GENERAL, MALE_STYLE_GENERAL_OVERRIDES, MALE_TIMBRE_GENERAL
+        # Male calm styles get style-split vivid resonant male anchors (Round 4 champion R4_1_R31_split_bubbling);
+        # other calm styles fall back to MALE_TIMBRE_GENERAL; female stays Mode 4 empty GENERAL=""
+        self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0, speaker_gender="male"), MALE_STYLE_GENERAL_OVERRIDES["warm"])
+        self.assertEqual(dynamic_general_for("conversational", "normal", refresh_index=0, speaker_gender="male"), MALE_STYLE_GENERAL_OVERRIDES["conversational"])
+        self.assertEqual(dynamic_general_for("neutral", "normal", refresh_index=0, speaker_gender="male"), MALE_STYLE_GENERAL_OVERRIDES["neutral"])
+        self.assertEqual(dynamic_general_for("casual", "normal", refresh_index=0, speaker_gender="male"), MALE_TIMBRE_GENERAL)
         self.assertEqual(dynamic_general_for("warm", "normal", refresh_index=0, speaker_gender="female"), "")
         self.assertEqual(dynamic_general_for("neutral", "normal", refresh_index=2, speaker_gender="female"), "")
         # Shout gets raw deep male roar prefix (never "Pleasant, warm")!
         shout_gen = dynamic_general_for("shout", "normal", refresh_index=0, speaker_gender="male")
         self.assertIn(MALE_ROAR_TIMBRE_GENERAL, shout_gen)
         self.assertNotIn("Pleasant, warm", shout_gen)
-        # Amused/laughing avoids high-pitched cues and keeps warm male chest resonance
+        # Amused/laughing avoids high-pitched cues and keeps warm resonant deep male momentum
         amused_gen = dynamic_general_for("amused", "normal", refresh_index=0, speaker_gender="male")
+        self.assertEqual(amused_gen, MALE_STYLE_GENERAL_OVERRIDES["amused"])
         self.assertIn("deep male voice", amused_gen)
         self.assertNotIn("high buoyant dancing pitch", amused_gen)
+        # Female amused never injects "male voice"
+        amused_fem = dynamic_general_for("amused", "normal", refresh_index=0, speaker_gender="female")
+        self.assertNotIn("male voice", amused_fem)
         # Expressive emotions get rotating vivid GENERAL headers across SW rebuilds
         g0 = dynamic_general_for("angry", "normal", refresh_index=0)
         g1 = dynamic_general_for("angry", "normal", refresh_index=1)
@@ -219,18 +227,22 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertIn("loud abrupt terrified shriek, 0.75 seconds", shriek_out[0].rendered_text)
         self.assertIn("shaky deep inhale and long calming exhale, 0.95 seconds", shriek_out[1].rendered_text)
 
-        # Contrastive acting profiles: calm stays Mode-4 untouched; extreme styles activate opposite neg prompts
+        # Contrastive acting profiles:
+        # - Everyday calm uses gentle text-only inline negative cue (neg_general="" so uncond header has NO <VOICE_REF>!)
+        #   at CFG=2.08 to eliminate detached/sleepy delivery while boosting speaker similarity & authenticity.
+        # - Extreme acting styles activate full contrastive negative prompts (with <VOICE_REF> in uncond header).
+        from hv18_streaming import CALM_CFG_DEFAULT, CALM_INLINE_NEG
         b_calm, ng_calm, ni_calm, cfg_c, t_c, rc_c = contrastive_profile_for("warm", "normal")
-        self.assertEqual((b_calm, ng_calm, ni_calm, cfg_c, t_c, rc_c), ("calm", "", "", 2.0, 0.76, None))
+        self.assertEqual((b_calm, ng_calm, ni_calm, cfg_c, t_c, rc_c), ("calm", "", CALM_INLINE_NEG, CALM_CFG_DEFAULT, 0.76, None))
 
         b_scr, ng_scr, ni_scr, cfg_s, t_s, rc_s = contrastive_profile_for("shout", "normal", "scream")
         self.assertEqual(b_scr, "scream")
         self.assertIn("calm, quiet", ng_scr)
         self.assertEqual((cfg_s, t_s, rc_s), (3.2, 0.79, 63))
 
-        # Plain [amused] without a laugh burst stays calm/grounded (no forced chuckling/over-acting!)
+        # Plain [amused] without a laugh burst stays calm/grounded with gentle text-only inline uncond (no CFG=2.4 over-acting!)
         b_am, ng_am, ni_am, cfg_am, _, rc_am = contrastive_profile_for("amused", "normal")
-        self.assertEqual((b_am, ng_am, ni_am, cfg_am, rc_am), ("calm", "", "", 2.0, None))
+        self.assertEqual((b_am, ng_am, ni_am, cfg_am, rc_am), ("calm", "", CALM_INLINE_NEG, CALM_CFG_DEFAULT, None))
 
         # Laugh profile actively repels high-pitched/squeaky/shrill pitch jumps
         b_la, ng_la, ni_la, cfg_l, _, _ = contrastive_profile_for("amused", "normal", "laugh")
@@ -329,6 +341,24 @@ class HV18StreamingTests(unittest.TestCase):
         for bucket in _EXTREME_NO_CARRY_BUCKETS:
             sess._active_bucket = bucket
             self.assertEqual(sess._sliced_ref(63, include_tail=True).shape, (63, MOSS_N_VQ))
+
+        # Verify _build_uncond_header omits <VOICE_REF> for calm (neg_general="") and keeps <VOICE_REF> for extreme acting
+        sess.tok = _DummyTokenizer()
+        sess.model = SimpleNamespace(config=SimpleNamespace(
+            audio_pad_token_id=1024,
+            audio_user_slot_token_id=151654,
+            audio_start_token_id=151669,
+            audio_end_token_id=151670,
+        ))
+        sess.language = "de"
+        sess.uncond_empty_lang = True
+        sess.dev = torch.device("cpu")
+        sess._active_neg_general = ""
+        u_calm = sess._build_uncond_header(sess.ref_codes)
+        self.assertNotIn(151669, u_calm[:, 0].tolist())
+        sess._active_neg_general = "calm, quiet, soft"
+        u_extreme = sess._build_uncond_header(sess.ref_codes)
+        self.assertIn(151669, u_extreme[:, 0].tolist())
 
         # last_history_entry() must strip TEXT_FINAL rows so carried-over SW blocks don't terminate the next turn
         tf = STREAM_EVENT_TOKENS["TEXT_FINAL"]
