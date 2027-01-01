@@ -120,21 +120,21 @@ EXPRESSIVE_CLEAN_END = (
 
 STYLES = {
     "neutral": (
-        f"Calm, grounded everyday conversation at a relaxed, unhurried, natural speaking pace with clean close-mic studio acoustics — completely at ease with zero forced friendliness. {AUTHENTIC_BASE} "
+        f"Grounded everyday conversation at a smooth, fluent, natural speaking pace with clean close-mic studio acoustics — completely at ease with zero forced friendliness. {AUTHENTIC_BASE} "
         "Keep the exact same resonant grounded vocal timbre, steady volume, and smooth natural flow throughout.",
-        "Calm, completely at ease, grounded natural speech with smooth fluent flow, zero tension, and clear endings.",
-        "Continue seamlessly in the exact same calm, grounded, fluent human voice and effortless cadence.",
+        "Grounded, naturally fluent everyday speech with easy conversational rhythm, zero tension, and clear endings.",
+        "Continue seamlessly in the exact same grounded, fluent human voice and effortless cadence.",
     ),
     "warm": (
-        f"Calm, grounded, quietly warm everyday conversation with one close listener at a relaxed, natural speaking pace — completely at ease in himself, zero forced cheerfulness. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        f"Grounded, quietly warm everyday conversation with one close listener at a smooth, fluent natural speaking pace — completely at ease in himself, zero forced cheerfulness. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
         "Maintain the exact same deep resonant vocal timbre, steady volume, and smooth natural flow throughout without wavering.",
-        "Calm, grounded, quietly warm human delivery at a smooth natural pace with relaxed breathing and clear endings.",
-        "Continue seamlessly in the exact same authentic, grounded, quietly warm resonant voice and effortless cadence.",
+        "Grounded, quietly warm human delivery at a fluent natural pace with relaxed breathing and clear endings.",
+        "Continue seamlessly in the exact same authentic, grounded, quietly warm resonant voice and fluent cadence.",
     ),
     "amused": (
-        f"Lightly amused, relaxed dry-humored warmth with grounded chest resonance at an unhurried conversational pace, never high-pitched, shrill, or forced. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
+        f"Lightly amused, relaxed dry-humored warmth with grounded chest resonance at a smooth fluent conversational pace, never high-pitched, shrill, or forced. Clean close-mic studio acoustics. {AUTHENTIC_BASE} "
         "Keep the exact same grounded speaker voice and clear articulation through every word.",
-        "Lightly amused, relaxed grounded human tone with understated dry humor, unhurried rhythm, subtle micro-distractions, and clear words to the end.",
+        "Lightly amused, relaxed grounded human tone with understated dry humor, fluent rhythm, subtle micro-distractions, and clear words to the end.",
         "Keep the same authentic, lightly amused grounded voice with naturally blending ease and clear articulation through the end.",
     ),
     "angry": (
@@ -603,8 +603,8 @@ def estimate_duration(text, language, style, pace="normal", *, target_cps_overri
 
 
 MALE_TIMBRE_PREFIX = (
-    "Calm, resonant, naturally deep male voice matching the reference speaker, "
-    "speaking at a relaxed, unhurried, natural everyday pace — "
+    "Resonant, naturally deep male voice matching the reference speaker, "
+    "speaking at a smooth, fluent, natural everyday conversational pace — "
     "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
 )
 MALE_ROAR_TIMBRE_PREFIX = "Deep, raw, resonant male voice matching the reference speaker."

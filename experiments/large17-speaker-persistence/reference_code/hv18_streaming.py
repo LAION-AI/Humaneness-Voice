@@ -78,11 +78,11 @@ COMPACT_GENERAL_HEADERS = {
 # Ablations (Phase 3B) proved omitting clinical narrator headers ("clear articulation, steady volume")
 # and applying vivid human cues per chunk lifts AudioBox PQ to 7.80-7.90, Genuineness +0.4, Blend +1.2.
 INLINE_STYLE_CUES = {
-    "neutral": "calm, completely at ease, grounded natural everyday speech, smooth fluent flow, zero tension",
-    "warm": "calm, grounded, quietly warm everyday speech, effortless natural flow, zero forced cheerfulness",
-    "conversational": "relaxed, self-assured everyday conversation, smooth natural cadence, grounded and completely unforced",
-    "casual": "easygoing, grounded casual everyday speech, smooth relaxed flow, zero stiffness or forced energy",
-    "amused": "lightly amused, relaxed grounded grin in the voice, calm low-key dry humor, effortless warmth",
+    "neutral": "grounded, naturally fluent everyday speech, easy lively conversational rhythm, zero tension, zero forced friendliness",
+    "warm": "grounded, quietly warm everyday speech, fluent natural conversational flow, completely at ease with zero forced cheerfulness",
+    "conversational": "relaxed, self-assured everyday conversation, fluent natural cadence, grounded and completely unforced",
+    "casual": "easygoing, grounded casual everyday speech, smooth fluent flow, zero stiffness or forced energy",
+    "amused": "lightly amused, grounded grin in the voice, dry low-key humor, smooth fluent warmth",
     "angry": "genuinely frustrated, firm, intense angry delivery, sharp emphatic stress",
     "shout": "urgent, loud projected shouting, raw emphatic energy, crisp words",
     "rant": "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
@@ -111,19 +111,19 @@ INLINE_STYLE_CUES = {
 # escalating intensity through Sentence 10, Gen 4.07 -> 4.22, WER 0.0%).
 INLINE_STYLE_VARIANTS = {
     "neutral": (
-        "calm, completely at ease, grounded natural everyday speech, smooth fluent flow, zero tension",
-        "relaxed, grounded everyday voice, effortless natural cadence, quiet self-assurance",
-        "deeply natural everyday human voice, zero performative energy, smooth comfortable phrasing",
+        "grounded, naturally fluent everyday speech, easy lively conversational rhythm, zero tension, zero forced friendliness",
+        "relaxed, grounded everyday voice, fluent natural cadence, quiet self-assurance",
+        "deeply natural everyday human voice, zero performative energy, smooth fluent phrasing",
     ),
     "warm": (
-        "calm, grounded, quietly warm everyday speech, effortless natural flow, zero forced cheerfulness",
-        "genuinely at ease, warm low-key everyday conversation, naturally kind without trying hard, smooth cadence",
-        "relaxed, grounded warm human voice, calm chest resonance, natural fluent ease",
+        "grounded, quietly warm everyday speech, fluent natural conversational flow, completely at ease with zero forced cheerfulness",
+        "genuinely at ease, warm low-key everyday conversation, naturally kind without trying hard, fluent natural cadence",
+        "relaxed, grounded warm human voice, calm chest resonance, smooth fluent ease",
     ),
     "conversational": (
-        "relaxed, self-assured everyday conversation, smooth natural cadence, grounded and completely unforced",
-        "calm, genuine everyday talk, effortless natural rhythm, quiet warmth and fluent flow",
-        "grounded, comfortable one-on-one conversation, smooth natural flow, completely at ease",
+        "relaxed, self-assured everyday conversation, fluent natural cadence, grounded and completely unforced",
+        "genuine everyday talk, smooth fluent natural rhythm, quiet warmth and easy flow",
+        "grounded, comfortable one-on-one conversation, smooth fluent flow, completely at ease",
     ),
     "storytelling": (
         "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
@@ -131,8 +131,8 @@ INLINE_STYLE_VARIANTS = {
         "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
     ),
     "amused": (
-        "lightly amused, relaxed grounded grin in the voice, calm low-key dry humor, unhurried effortless warmth",
-        "quietly tickled, warm understated amusement, relaxed chest resonance, natural unforced ease",
+        "lightly amused, grounded grin in the voice, dry low-key humor, smooth fluent warmth",
+        "quietly tickled, warm understated amusement, relaxed chest resonance, natural fluent ease",
         "easygoing, subtly amused tone, calm low-pitched warmth and natural dry smile",
     ),
     "angry": (
@@ -296,8 +296,8 @@ INLINE_STYLE_VARIANTS = {
 #   WSpk 0.723, zero forced/put-on friendliness); eliminates high-pitched laugh spikes (138 -> 103 Hz)!
 # - Roaring/shouting: omits "calm/warm" so shouting stays raw, loud (-13.9 dB), and maximally aggressive!
 MALE_TIMBRE_GENERAL = (
-    "Calm, resonant, naturally deep male voice matching the reference speaker, "
-    "speaking at a relaxed, unhurried, natural everyday pace — "
+    "Resonant, naturally deep male voice matching the reference speaker, "
+    "speaking at a smooth, fluent, natural everyday conversational pace — "
     "completely at ease in himself, grounded chest resonance, genuine quiet warmth with zero forced friendliness."
 )
 MALE_ROAR_TIMBRE_GENERAL = (
@@ -361,8 +361,8 @@ DYNAMIC_GENERAL_VARIANTS = {
         "Floaty, blissful, cheerfully giggly tone — loose, silly, warm, and delightfully rambling throughout.",
     ),
     "amused": (
-        "Lightly amused, relaxed dry-humored warmth — calm, understated, grounded chest resonance, natural unforced ease without forced chuckling.",
-        "Quietly amused, easygoing smiling tone — relaxed lower male warmth, unhurried conversational flow, genuinely at ease.",
+        "Lightly amused, relaxed dry-humored warmth — understated, grounded chest resonance, fluent natural ease without forced chuckling.",
+        "Quietly amused, easygoing smiling tone — relaxed lower male warmth, fluent conversational flow, genuinely at ease.",
     ),
     "surprised": (
         "Sudden genuine startled surprise — sharp audible onset, spontaneous disbelief and lively authentic astonishment.",
