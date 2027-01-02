@@ -567,6 +567,11 @@ class SpeakerMemoryStore:
 
     def _match_or_create_guest(self, namespace: str, q: np.ndarray, acoustic: dict, *, waveform: np.ndarray | None = None) -> dict:
         bucket = self._guests.setdefault(namespace, {})
+        now_ts = time.time()
+        dur_s = float(acoustic.get("duration_s", 0.0))
+        noise_z = float(acoustic.get("noise_severity_z", 0.0))
+        cur_gender = acoustic.get("gender", "unknown")
+
         best_gid = None
         best_cos = -1.0
         for gid, g in bucket.items():
@@ -574,28 +579,59 @@ class SpeakerMemoryStore:
             if c > best_cos:
                 best_cos = c
                 best_gid = gid
-        now_ts = time.time()
-        dur_s = float(acoustic.get("duration_s", 0.0))
+
         wav_clip = np.asarray(waveform[: 8 * 16000], dtype=np.float32).copy() if waveform is not None and len(waveform) >= 16000 else None
-        if best_gid is not None and best_cos >= 0.56:
+        # Gender-aware merge threshold: 0.50 when gender is compatible, 0.58 if explicitly opposing.
+        merge_thresh = 0.50
+        if best_gid is not None:
+            g_gender = bucket[best_gid].get("gender", "unknown")
+            if cur_gender in ("male", "female") and g_gender in ("male", "female") and cur_gender != g_gender:
+                merge_thresh = 0.58
+        # Short/noisy fragments should attach loosely to existing guests instead of spawning GUEST_06..GUEST_20 spam!
+        is_noisy_fragment = (dur_s > 0.0 and dur_s < 1.1) or (dur_s > 0.0 and dur_s < 1.8 and noise_z > 0.75)
+        if best_gid is not None and (best_cos >= merge_thresh or (is_noisy_fragment and best_cos >= 0.38)):
             g = bucket[best_gid]
             g["turns"] += 1
             g["last_seen_ts"] = now_ts
             g["last_seen_at"] = _now_iso()
-            if acoustic.get("gender") in ("male", "female"):
-                g["gender"] = acoustic["gender"]
-            if dur_s >= 1.4 and len(g["samples"]) < 4:
+            if cur_gender in ("male", "female") and not is_noisy_fragment:
+                g["gender"] = cur_gender
+            if dur_s >= 1.4 and noise_z <= 0.75 and len(g["samples"]) < 4:
                 g["samples"].append({
                     "embedding": q.tolist(),
                     "dur_s": dur_s,
                     "quality_z": acoustic.get("quality_overall_z", 0.0),
-                    "noise_z": acoustic.get("noise_severity_z", 0.0),
+                    "noise_z": noise_z,
                     "reliability": acoustic.get("reliability", 0.6),
                     "voice_caption": acoustic.get("voice_caption", ""),
                     "waveform": wav_clip,
                 })
                 g["centroid"] = self._compute_centroid(g["samples"])
             return g
+
+        # If this is a short/noisy fragment and we already have guests/speakers, return an ephemeral non-stored guest
+        # without polluting the RAM guest gallery or event log!
+        if is_noisy_fragment and (bucket or self._load_speakers(namespace)):
+            return {
+                "guest_id": "FRAGMENT",
+                "epistemic_tier": 0,
+                "name_hint": None,
+                "collision_with": None,
+                "gender": cur_gender,
+                "voice_caption": acoustic.get("voice_caption", ""),
+                "turns": 1,
+                "centroid": q,
+                "samples": [],
+                "created_at": _now_iso(),
+                "last_seen_at": _now_iso(),
+                "last_seen_ts": now_ts,
+                "ephemeral_fragment": True,
+            }
+
+        # Cap RAM guest gallery at 8 entries (evicting oldest 1-turn guests first)
+        if len(bucket) >= 8:
+            evict_id = min(bucket.keys(), key=lambda gid: (bucket[gid]["turns"], bucket[gid]["last_seen_ts"]))
+            bucket.pop(evict_id, None)
 
         seq = self._guest_seq.get(namespace, 0) + 1
         self._guest_seq[namespace] = seq
@@ -604,7 +640,7 @@ class SpeakerMemoryStore:
             "embedding": q.tolist(),
             "dur_s": dur_s,
             "quality_z": acoustic.get("quality_overall_z", 0.0),
-            "noise_z": acoustic.get("noise_severity_z", 0.0),
+            "noise_z": noise_z,
             "reliability": acoustic.get("reliability", 0.6),
             "voice_caption": acoustic.get("voice_caption", ""),
             "waveform": wav_clip,
@@ -614,7 +650,7 @@ class SpeakerMemoryStore:
             "epistemic_tier": 0,
             "name_hint": None,
             "collision_with": None,
-            "gender": acoustic.get("gender", "unknown"),
+            "gender": cur_gender,
             "voice_caption": acoustic.get("voice_caption", ""),
             "turns": 1,
             "centroid": q,
@@ -820,12 +856,13 @@ class SpeakerMemoryStore:
         active_refs = [active_speaker["embedding"], *active_speaker.get("prototypes", ())]
         active_cos = max(float(np.dot(q, ref)) for q in probes for ref in active_refs)
 
-        # Reject Robby's own loudspeaker voice unless the active user genuinely sounds identical to the TTS voice.
+        # Reject Robby's own loudspeaker voice unless the active user genuinely sounds similar to the TTS voice
+        # (critical when Robby speaks with the user's own cloned voice, e.g. chris_sidon_hybrid!).
         if tts_embedding is not None:
             tts_vec = _l2_norm(np.asarray(tts_embedding, dtype=np.float32))
-            active_tts_cos = float(np.dot(active_speaker["embedding"], tts_vec))
+            active_tts_cos = max(float(np.dot(ref, tts_vec)) for ref in active_refs)
             tts_cos = max(float(np.dot(q, tts_vec)) for q in probes)
-            if active_tts_cos < 0.55 and tts_cos >= 0.45 and tts_cos > active_cos + 0.08:
+            if active_tts_cos < 0.45 and tts_cos >= 0.45 and tts_cos > active_cos + 0.08:
                 return False, active_cos, "tts_voice_echo"
 
         # If full sidecar identity already matched an enrolled speaker, trust exact enrolled ID match/mismatch.
@@ -1412,7 +1449,121 @@ class SpeakerMemoryStore:
                     )
         return selected
 
-    # --- Deletion & UI Inspection ---
+    # --- Deletion, Manual Guest Assignment & UI Inspection ---
+
+    def known_speaker_names(self, namespace: str) -> list[str]:
+        """Return all enrolled speaker display names (plus active Tier-1 guest hints) for addressee routing."""
+        with self.lock:
+            self._prune_guests(namespace)
+            names = [s["display_name"] for s in self._load_speakers(namespace) if s.get("display_name")]
+            for g in self._guests.get(namespace, {}).values():
+                hint = (g.get("name_hint") or "").strip()
+                if hint and hint not in names:
+                    names.append(hint)
+            return names
+
+    def assign_guest_manual(
+        self,
+        namespace: str,
+        guest_id: str,
+        display_name: str,
+        *,
+        speaker_model=None,
+    ) -> dict:
+        """Manually confirm/assign a RAM guest cluster via Web UI (create new Tier-3 speaker OR merge into existing)."""
+        clean_name = " ".join((display_name or "").split())[:40]
+        if not clean_name:
+            return {"applied": False, "status": "empty_name"}
+        with self.lock:
+            bucket = self._guests.get(namespace, {})
+            guest = bucket.get(guest_id)
+            if guest is None or not guest.get("samples"):
+                return {"applied": False, "status": "guest_not_found"}
+            speakers = self._load_speakers(namespace)
+            existing = next((s for s in speakers if s["display_name"].casefold() == clean_name.casefold()), None)
+            best_sample = max(guest["samples"], key=lambda item: float(item.get("dur_s", 0.0)))
+            best_vec = _l2_norm(np.asarray(best_sample["embedding"], dtype=np.float32))
+            if existing is not None:
+                # Merge guest sample into existing speaker (up to K_MAX) & promote to Tier 3
+                protos = existing["prototypes"]
+                max_sim = max((float(np.dot(best_vec, _l2_norm(np.asarray(p["embedding"], dtype=np.float32)))) for p in protos), default=0.0)
+                if max_sim < NON_REDUNDANCY_COS:
+                    new_proto = {
+                        "proto_id": f"ui_{secrets.token_hex(4)}",
+                        "pinned": len(protos) < PINNED_SLOTS,
+                        "session_date": _today_str(),
+                        "dur_s": round(float(best_sample.get("dur_s", 2.0)), 2),
+                        "quality_z": round(float(best_sample.get("quality_z", 0.0)), 3),
+                        "noise_z": round(float(best_sample.get("noise_z", 0.0)), 3),
+                        "reliability": round(float(best_sample.get("reliability", 0.75)), 3),
+                        "embedding": best_vec.tolist(),
+                    }
+                    if len(protos) < K_MAX:
+                        protos.append(new_proto)
+                    else:
+                        unpinned = [idx for idx, p in enumerate(protos) if not p.get("pinned")]
+                        if unpinned:
+                            protos[unpinned[0]] = new_proto
+                    existing["centroid"] = self._compute_centroid(protos)
+                existing["epistemic_tier"] = 3
+                existing["last_seen_at"] = _now_iso()
+                self._save_speaker(namespace, existing)
+                bucket.pop(guest_id, None)
+                self._log_event(
+                    namespace,
+                    "MANUAL_ASSIGNED",
+                    f"{guest_id} über Weboberfläche zu '{existing['display_name']}' zugeordnet ({len(existing['prototypes'])}/{K_MAX} Prototypen).",
+                    speaker_id=existing["speaker_id"],
+                    display_name=existing["display_name"],
+                    tier=3,
+                )
+                return {"applied": True, "status": "merged_existing", "speaker_id": existing["speaker_id"], "display_name": existing["display_name"]}
+
+            # Create new Tier-3 speaker directly from UI confirmation
+            slug = re.sub(r"[^a-z0-9]+", "_", clean_name.casefold()).strip("_") or "speaker"
+            speaker_id = f"spk_{slug}_{secrets.token_hex(2)}"
+            now = _now_iso()
+            protos = []
+            for idx, s in enumerate(guest["samples"][:PINNED_SLOTS]):
+                protos.append({
+                    "proto_id": f"ui_{secrets.token_hex(4)}",
+                    "pinned": True,
+                    "session_date": _today_str(),
+                    "dur_s": round(float(s.get("dur_s", 2.0)), 2),
+                    "quality_z": round(float(s.get("quality_z", 0.0)), 3),
+                    "noise_z": round(float(s.get("noise_z", 0.0)), 3),
+                    "reliability": round(float(s.get("reliability", 0.75)), 3),
+                    "embedding": _l2_norm(np.asarray(s["embedding"], dtype=np.float32)).tolist(),
+                })
+            aug_protos = []
+            wav = best_sample.get("waveform")
+            if wav is not None and speaker_model is not None and len(wav) >= 16000:
+                aug_protos = generate_augmented_embeddings(speaker_model, wav)
+            spk = {
+                "speaker_id": speaker_id,
+                "display_name": clean_name,
+                "epistemic_tier": 3,
+                "gender": guest.get("gender", "unknown"),
+                "voice_summary": guest.get("voice_caption", ""),
+                "prototypes": protos,
+                "centroid": self._compute_centroid(protos),
+                "augmented_prototypes": aug_protos,
+                "turn_count": max(1, int(guest.get("turns", 1))),
+                "created_at": now,
+                "last_seen_at": now,
+            }
+            self._save_speaker(namespace, spk)
+            bucket.pop(guest_id, None)
+            self._log_event(
+                namespace,
+                "MANUAL_ASSIGNED",
+                f"{guest_id} über Weboberfläche als '{clean_name}' (Tier 3) bestätigt & gespeichert"
+                + (f" (+{len(aug_protos)} Atmos-Augmentierungen)." if aug_protos else "."),
+                speaker_id=speaker_id,
+                display_name=clean_name,
+                tier=3,
+            )
+            return {"applied": True, "status": "created_tier3", "speaker_id": speaker_id, "display_name": clean_name}
 
     def delete_speaker(self, namespace: str, speaker_id: str, *, reason: str = "Über Weboberfläche gelöscht") -> bool:
         with self.lock:

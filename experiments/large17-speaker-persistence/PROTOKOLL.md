@@ -888,3 +888,37 @@ Monotone Verbesserung über alle drei Live-Generationen (`v2_lora1 → v3_lora2 
   2. **Sanftes Text-Only-Inline-`uncond` für Tier-0-Alltagssprache (`CALM_INLINE_NEG = "absent-minded, slow, hesitant, flat, detached"`, `CALM_CFG_DEFAULT = 2.08`, `T = 0.76`, volle `<VOICE_REF>`):** Der `uncond`-Header bleibt komplett leer (`neg_general = ""`, kein `<VOICE_REF>`), während pro Chunk der Inline-Negativ-Cue die verträumte Schläfrigkeit gezielt abstößt. Alle extremen Schauspiel-Buckets (`scream`, `anger`, `cry`, `whisper`, `fear`, `laugh`, `relief`) bleiben 100% unverändert!
   3. **Aktualisierte `INLINE_STYLE_VARIANTS` & `INLINE_STYLE_CUES`** für `warm`, `conversational`, `neutral`, `amused` sowie konsistente Large-1.7-Parität in `performance.py`.
   4. **Verifikation & Live-Hörtest (`live_evo_champion_check.wav`):** `39/39` Unit-Tests bestanden (`test_hv18_streaming.py` erweitert inkl. Check dass `_build_uncond_header` für `calm` kein `<VOICE_REF>` enthält und für Extreme Acting weiterhin `<VOICE_REF>` behält); `robby-web` live neugestartet (`ready: true`); 3-Turn-WebSocket-Live-Test (`01_positive_cool` `TTFA 1770 ms`, `F0 134,6 Hz`, begeistertes echtes Lachen → `02_everyday_engaged` `F0 111,1 Hz`, flüssiger Bariton-Fokus → `03_serious_concern` `F0 115,1 Hz`, `RMS −16,8 dB`, direkte ernste Dringlichkeit) direkt probegehört und bestätigt.
+
+
+## 32. Aktives Barge-in-Fix, stabiles Speaker-Memory & System-One JEV Addressee Decision Model (2027-01-02)
+
+- **Forensische Diagnose aus echten Live-Session-Logs (`ip_80.187.114.192`):**
+  1. **IP-Wechsel löschte Sprecher-Kontext:** `Christoph (Tier 3, 26 Turns)` lag in `speaker_memory.sqlite3` unter der Vortages-IP (`88.71.28.127`), während der neue Mobilfunk-/Router-Lease (`80.187.114.192`) eine leere Galerie bekam.
+  2. **`GUEST_06`–`GUEST_20` Spam:** Kurze/verrauschte Segmente (`< 1,1 s`, `noise_z > 0,75`) erzeugten bei `cos < 0,56` sofort neue `GUEST_xx`-Cluster und überschrieben `active_turn_speaker` (z. B. mit einem verrauschten Fragment `GUEST_14`).
+  3. **Barge-in-Blockade beim Reinreden (ohne „Stopp“):**
+     - Misch-Audio + Browser-AEC drückte echte Christoph-Einwürfe auf `cos = 0,395–0,446` — unsere Schwelle lag aber bei `0,50` (`other_speaker_cos`).
+     - **Klon-Stimmen-Falle:** Weil Robby mit Christophs geklonter Stimme (`chris_sidon_hybrid`) spricht, lehnte der `tts_voice_echo`-Check echte Einwürfe ab, sobald `active_turn_speaker` durch ein Störfragment überschrieben war.
+
+- **Umgesetzte Fixes (`speaker_memory.py`, `app.py`, `sessions.py`, `static/index.html`, `static/client.js`):**
+  1. **Persistenter Geräte-/Raum-Schlüssel (`localStorage` `robby-memory-key`):** Browser sendet `memory_key` per WebSocket-Query & `x-robby-memory-key`-Header (plus UI-Eingabefeld „Raum-/Geräte-Schlüssel wechseln“) → Sprecher & Gedächtnis bleiben über jeden IP-Wechsel erhalten.
+  2. **Anti-`GUEST_20`-Filter & 1-Klick-Zuordnung:** Kurze/verrauschte Fragmente erzeugen keine neuen `GUEST_xx`-Cluster mehr (`FRAGMENT`) und überschreiben niemals `active_turn_speaker`. Geschlechtsbewusstes Guest-Merging (`cos >= 0,50`, max. 8 RAM-Gäste). Jede `GUEST_xx`-Karte in der Webdemo hat jetzt 1-Klick-Buttons (`Ist Christoph`, `+ Namen zuweisen`, `POST /api/memory/guests/{id}/assign` & WS `memory_assign_guest`).
+  3. **Kalibriertes Barge-in & Klon-Stimmen-Fix:** `ROBBY_BARGE_SPEAKER_COS = 0,36` (Live-Probe alle `0,32 s` ab `0,45 s`), `ROBBY_BARGE_FULL_SPEAKER_COS = 0,38`; `tts_voice_echo`-Veto wird automatisch deaktiviert, wenn der aktive Sprecher akustisch selbst der TTS-Stimme ähnelt (`active_tts_cos >= 0,45`), während Text-Echo (`playback_echo`), akustische Kreuzkorrelation (`matches_playback`) und andere eingeschriebene Sprecher weiterhin zuverlässig geblockt werden.
+
+- **Benchmark aktueller Ende-2026-Decision-Modelle (System-One JEV vs. Instruct-LLMs, 16 harte deutsche Mehrsprecher- + Einzelgesprächs-Szenarien auf RTX PRO 6000 Blackwell, 500–10.000 Tokens Kontext):**
+
+| Modell (Stand) | Architektur / Protokoll | VRAM | ~500 tok | ~5.000 tok (KV-Cache) | ~10.000 tok (KV-Cache) | Genauigkeit (16 Fälle) |
+|---|---|---:|---:|---:|---:|---:|
+| **`nexus-syntegra/Nexus-SmallDecision-26B-A4B-v2.0-SystemOne-Jev`** *(31.12.2026, Apache-2.0, `IQ4_XS-dyn`)* — **LIVE (`:8002`)** | Gemma-4 26B-A4B MoE (4B aktiv), **echtes JEV `<ans>` 1-Pass** | ~16,2 GB | 255 ms *(read_twice)* | **128 ms** | **132 ms** *(9.710 tok)* | **15/16 (93,8 %)** *(p=0,91–0,99 kalibriert!)* |
+| `unsloth/Qwen3.5-4B-GGUF` (`Q4_K_M`) — *Edge-Alternative* | Dense 4B, GBNF 1-Label | **~4,4 GB** | 62 ms | **60–68 ms** | **68–90 ms** *(10.690 tok)* | **14/16 (87,5 %)** |
+| `meta-models/Muse-Glimmer-1.5-30B` *(Fallback `:8001`)* | Haupt-LLM, GBNF 1-Label | 0 extra | — | 111–120 ms | — | 11/12 (91,7 %) |
+| `LiquidAI/LFM2.5-24B-A2B` (`Q4_K_M`, *17.11.2026*) | Hybrid MoE (2B aktiv), No-Think | ~15,2 GB | 46 ms | 48–58 ms | 51–59 ms | 8/12 (66,7 %) *(Thinking-Modell)* |
+| `nexus-syntegra/Nexus-TinyDecision-L-1.7B-v2.0-SystemOne-Jev` *(31.12.2026, `Q8_0`)* | LFM3-1.7B, echtes JEV `<ans>` 1-Pass | ~2,8 GB | 45 ms | **22–30 ms** | **26–34 ms** *(10.155 tok)* | 9/16 (56,2 %) *(EN-lastig)* |
+| `LiquidAI/LFM3-1.7B` (`Q8_0`, *31.12.2026*) | Hybrid 1.7B, GBNF 1-Label | ~2,8 GB | 42 ms | 36–43 ms | 41 ms | 7/12 (58,3 %) |
+
+- **Live-Integration (`addressee_decision.py`, `serve-decision.sh`, `robby-decision.service`):**
+  - `robby-decision` läuft auf `127.0.0.1:8002` (`Nexus-SmallDecision-26B-A4B-v2.0-SystemOne-Jev`, 2×16k unified KV-Cache, ~87,7 / 97,9 GB Gesamt-VRAM).
+  - **Stufe 1 (0 ms Fast-Path):** Fängt direkte Anreden an Robby, direkte Anreden an bekannte andere Personen im Raum (*„Alice, …“*) und reine Füllwörter ab.
+  - **Stufe 2 (127–132 ms JEV `<ans>` Single-Forward-Pass):** Sendet bis zu ~10.000 Tokens Gesprächsverlauf (stabiler Prefix für ~98 % KV-Cache-Treffer) + Sprecher-IDs + akustische Nähe (`estimate_proximity` aus RMS/EARS-Noise) und liest die kalibrierten Wahrscheinlichkeiten `[BACKCHANNEL, ROBBY, SIDE]` aus.
+  - **Stilles `[Mithören]`:** Bei `SIDE_CONVERSATION` bleibt Robby stumm, protokolliert den Satz aber im Kurzzeitkontext (`overheard_recent` + `decision_events`) und zeigt ihn im Live-Decision-Badge in der Webdemo an (`Gruppenmodus` per Checkbox umschaltbar).
+  - **Vollständige Roboter-Übergabedoku:** [`SPEAKER_MEMORY_AND_DECISION_ARCHITECTURE.md`](SPEAKER_MEMORY_AND_DECISION_ARCHITECTURE.md).
+  - **Verifikation:** `41/41` Unit-Tests bestanden (`test_speaker_memory.py` erweitert), `robby-decision` + `robby-web` live (`ready: true, decision_ready: true, decision_jev: true`).
