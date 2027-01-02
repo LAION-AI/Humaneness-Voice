@@ -371,6 +371,29 @@ class HV18StreamingTests(unittest.TestCase):
         self.assertEqual(c_clean.shape[0], 2)
         self.assertEqual(u_clean.shape[0], 2)
 
+    def test_inline_cues_stay_compact_and_llm_parentheses_are_sanitized(self):
+        from hv18_streaming import MAX_INLINE_CUE_CHARS
+
+        # Everyday inline cues must stay concise (never long English prose that HV 1.8 reads aloud!)
+        for st in ("neutral", "warm", "conversational", "amused", "casual", "storytelling"):
+            for idx in range(4):
+                cue = inline_cue_for(st, "normal", text_len=40, chunk_index=idx)
+                self.assertLessEqual(len(cue), MAX_INLINE_CUE_CHARS, f"{st}[{idx}] too long: {cue}")
+                self.assertNotIn("(", cue)
+                self.assertNotIn(")", cue)
+                self.assertNotIn("naturally flowing conversation", cue)
+                self.assertNotIn("talking directly", cue)
+
+        # LLM-emitted stray parentheses or stage notes must be stripped before adding official HV 1.8 cue parens
+        chunker = HV18InputChunker(allowed_paces={"normal"})
+        out = list(chunker.feed("[conversational] Gut (lacht kurz) noch einmal) — la la la, [chuckle] ganz leise!", final=True))
+        self.assertGreaterEqual(len(out), 1)
+        for ch in out:
+            # Every `(` must be cleanly matched and belong only to official cue/burst tags
+            self.assertEqual(ch.rendered_text.count("("), ch.rendered_text.count(")"))
+            self.assertNotIn("lacht kurz", ch.rendered_text)
+            self.assertEqual(strip_inline_directions(ch.rendered_text), ch.clean_text)
+
 
 if __name__ == "__main__":
     unittest.main()

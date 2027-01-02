@@ -78,11 +78,11 @@ COMPACT_GENERAL_HEADERS = {
 # Ablations (Phase 3B) proved omitting clinical narrator headers ("clear articulation, steady volume")
 # and applying vivid human cues per chunk lifts AudioBox PQ to 7.80-7.90, Genuineness +0.4, Blend +1.2.
 INLINE_STYLE_CUES = {
-    "neutral": "spontaneous, direct, speaking with genuine personal urgency and weight because this truly matters, completely unacted",
-    "warm": "spontaneous, warmly animated, thoughts spilling out naturally with eager genuine enthusiasm, lively unforced human rhythm",
-    "conversational": "spontaneous, smoothly flowing everyday speech, thoughts coming out naturally and eagerly because he genuinely cares",
-    "casual": "easygoing, grounded casual everyday speech, smooth fluent flow, zero stiffness or forced energy",
-    "amused": "spontaneous, genuinely amused grin in the voice, dry grounded humor flowing with lively natural momentum",
+    "neutral": "direct, earnest, clear forward weight, unacted",
+    "warm": "spontaneous, warmly animated, eager genuine warmth",
+    "conversational": "spontaneous, alert, lively everyday momentum",
+    "casual": "easygoing, grounded, smooth fluent flow",
+    "amused": "spontaneous, dry grounded humor, lively momentum",
     "angry": "genuinely frustrated, firm, intense angry delivery, sharp emphatic stress",
     "shout": "urgent, loud projected shouting, raw emphatic energy, crisp words",
     "rant": "genuinely fed up, heated, exasperated rant, sharp emphatic stress, rising frustration and urgent energy",
@@ -111,29 +111,29 @@ INLINE_STYLE_CUES = {
 # escalating intensity through Sentence 10, Gen 4.07 -> 4.22, WER 0.0%).
 INLINE_STYLE_VARIANTS = {
     "neutral": (
-        "spontaneous, direct, speaking with genuine personal urgency and weight because this truly matters, completely unacted",
-        "engaged, focused, thoughts flowing with authentic importance and clear forward drive, zero drifting",
-        "direct, genuinely invested speech, crisp purposeful cadence with real weight behind every phrase",
+        "direct, earnest, clear forward weight, unacted",
+        "engaged, focused, authentic weight, zero drifting",
+        "direct, invested, crisp purposeful cadence",
     ),
     "warm": (
-        "spontaneous, warmly animated, thoughts spilling out naturally with eager genuine enthusiasm, lively unforced human rhythm",
-        "genuinely excited to share this, words flowing smoothly with real warmth and lively momentum, authentic human energy",
-        "vibrant, sympathetic, naturally bubbling everyday voice, crisp fluent pace and heartfelt conviction",
+        "spontaneous, warmly animated, eager genuine warmth",
+        "genuinely lit up, lively warm momentum, unforced",
+        "vibrant, sympathetic, crisp heartfelt warmth",
     ),
     "conversational": (
-        "spontaneous, smoothly flowing everyday speech, thoughts coming out naturally and eagerly because he genuinely cares",
-        "animated, alert, naturally flowing conversation, talking directly to a close friend with real energy and zero hesitation",
-        "lively, genuinely invested everyday talk, smooth brisk cadence and natural expressive emphasis",
+        "spontaneous, alert, lively everyday momentum",
+        "animated, alert, crisp natural flow, zero hesitation",
+        "lively, genuinely invested, brisk natural cadence",
     ),
     "storytelling": (
-        "warm, vivid, genuinely engaged storyteller, natural expressive melody, unhurried inviting rhythm, soft human breaths",
-        "captivating, warm narrative voice, vivid natural phrasing, gently animated storytelling cadence",
-        "expressive, warm human storyteller, smooth engaging rhythm, rich natural intonation",
+        "warm, vivid storyteller, inviting natural melody",
+        "captivating, warm narrative, lively gentle phrasing",
+        "expressive, warm storyteller, rich smooth cadence",
     ),
     "amused": (
-        "spontaneous, genuinely amused grin in the voice, dry grounded humor flowing with lively natural momentum",
-        "quietly tickled, alert warm amusement, resonant low voice with crisp fluent wit",
-        "easygoing, genuinely amused conversational tone, natural dry smile and lively human flow",
+        "spontaneous, dry grounded humor, lively momentum",
+        "quietly tickled, warm dry wit, crisp fluent ease",
+        "easygoing, genuinely amused, lively natural flow",
     ),
     "angry": (
         "fierce tight pressurized vocal cords, harsh aggressive clipped articulation, loud sharp furious angry bursts, boiling rage",
@@ -577,12 +577,27 @@ def dynamic_general_for(
     return base
 
 
-def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk_index: int = 0) -> str:
-    """Vivid English inline acting cue for HV 1.8 chunks, rotated per chunk_index to prevent decay.
+MAX_INLINE_CUE_CHARS = 78
 
-    For `normal`, `fast`, and `very_fast`, omits rigid duration tags so prosody & PQ stay high.
-    For explicitly requested `slow` (~10.5 c/s) and `very_slow` (~8.0 c/s), attaches HV 1.8's
-    native per-chunk duration hint when `text_len >= 12` for clean, natural slow/slow-motion speech.
+
+def _compact_inline_cue(cue: str, max_chars: int = MAX_INLINE_CUE_CHARS) -> str:
+    """Keep inline `(...)` cues concise & parenthesis-free so HV 1.8 never mistakes long prose cues for spoken text."""
+    clean = " ".join(re.sub(r"[()\[\]]+", "", cue or "").split()).strip(" ,;")
+    if len(clean) <= max_chars:
+        return clean
+    cut = clean[:max_chars]
+    if "," in cut:
+        head = cut.rsplit(",", 1)[0].strip(" ,;")
+        if len(head) >= 24:
+            return head
+    return cut.rsplit(" ", 1)[0].strip(" ,;")
+
+
+def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk_index: int = 0) -> str:
+    """Compact English inline acting cue for HV 1.8 chunks, rotated per chunk_index to prevent decay.
+
+    Inline cues are kept concise (`<= MAX_INLINE_CUE_CHARS`, purely adjectival) while rich director prose
+    lives in `GENERAL:` so HV 1.8 never reads parenthetical cue words aloud even on short chunks.
     """
     st = (style or "neutral").strip().lower()
     pc = PACE_ALIASES.get((pace or "normal").strip().lower(), (pace or "normal").strip().lower())
@@ -596,25 +611,26 @@ def inline_cue_for(style: str, pace: str = "normal", *, text_len: int = 0, chunk
             if st_tuple:
                 # Alternate between first_cue and cont_cue for all 40 emotions from large17_recipes.json
                 slot = 1 if (int(chunk_index) % 2 == 0) else 2
-                cue = st_tuple[slot][:130].strip().rstrip(".")
+                cue = st_tuple[slot][:90].strip().rstrip(".")
             else:
                 cue = INLINE_STYLE_CUES["warm"]
+    cue = _compact_inline_cue(cue)
     pace_cue = PACE_INLINE_CUES.get(pc)
     if pc in ("slow", "very_slow"):
-        base = f"{pace_cue}, {cue}"
+        base = _compact_inline_cue(f"{pace_cue}, {cue}", max_chars=90)
         if text_len >= 12:
             target_cps = 8.0 if pc == "very_slow" else 10.5
             target_sec = max(1.6, min(22.0, text_len / target_cps))
             return f"{base}; {target_sec:.2f} seconds duration"
         return base
     if pc == "very_fast":
-        base = f"{pace_cue}, {cue}"
+        base = _compact_inline_cue(f"{pace_cue}, {cue}", max_chars=90)
         if text_len >= 20:
             target_sec = max(1.0, min(14.0, text_len / 22.0))
             return f"{base}; {target_sec:.2f} seconds duration"
         return base
     if pace_cue:
-        return f"{pace_cue}, {cue}"
+        return _compact_inline_cue(f"{pace_cue}, {cue}", max_chars=90)
     return cue
 
 
@@ -936,15 +952,20 @@ class HV18InputChunker:
                 return " "
             return " "
 
-        rendered_body_raw = TAG.sub(_replace_inline_burst, raw_words)
-        clean_body_raw = TAG.sub(" ", raw_words)
+        # Strip any LLM-emitted parentheses `(...)` or stray `(` / `)` BEFORE inserting official burst/cue tags
+        # so stray LLM brackets can never collide with or break out of our HV 1.8 inline cue parentheses!
+        sanitized_raw = re.sub(r"\([^)]*\)", " ", raw_words)
+        sanitized_raw = sanitized_raw.replace("(", " ").replace(")", " ")
+
+        rendered_body_raw = TAG.sub(_replace_inline_burst, sanitized_raw)
+        clean_body_raw = TAG.sub(" ", sanitized_raw)
 
         cleaned = " ".join(MARKUP.sub("", clean_body_raw).split())
         cleaned = normalize_tts_case(cleaned)
         if not cleaned or NARRATION.match(cleaned) or not any(ch.isalnum() for ch in cleaned):
             return None
 
-        # Preserve inline (...) burst tags while cleaning stray markdown/whitespace
+        # Preserve official inline (...) burst tags while cleaning stray markdown/whitespace
         rendered_body = " ".join(re.sub(r"[*_`#]", "", rendered_body_raw).split())
         rendered_body = normalize_tts_case(rendered_body)
 
@@ -1522,7 +1543,7 @@ class HV18StreamSession:
         t0 = time.monotonic()
         rendered_text = chunk.rendered_text
         if self.smooth_transitions and self._active_bucket not in _EXTREME_NO_CARRY_BUCKETS:
-            # Softly blend everyday emotional transitions inside/across turns so prosody never snaps abruptly
+            # Keep transition cue compact (tag-only, never verbose English prose that HV 1.8 could read aloud)
             prev_st = self._prev_turn_style if self.chunks_completed == 0 else getattr(self, "_last_chunk_style", None)
             cur_st = (chunk.style or "neutral").strip().lower()
             if prev_st and cur_st and prev_st != cur_st and rendered_text.startswith("("):
@@ -1530,7 +1551,8 @@ class HV18StreamSession:
                 if end_paren > 1:
                     inner = rendered_text[1:end_paren]
                     rest = rendered_text[end_paren + 1:]
-                    rendered_text = f"(shifting smoothly from {prev_st} to {cur_st}, {inner}){rest}"
+                    if len(inner) <= 58:
+                        rendered_text = f"({prev_st} to {cur_st}, {inner}){rest}"
         t_ids = (
             [STREAM_EVENT_TOKENS["TEXT_START"]]
             + self.tok.encode(rendered_text, add_special_tokens=False)
